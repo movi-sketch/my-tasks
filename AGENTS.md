@@ -92,6 +92,7 @@ vitest.config.ts       — конфиг компонентных тестов
 playwright.config.ts   — конфиг E2E (базовый URL — GitHub Pages)
 tsconfig.tests.json    — отдельная проверка типов тестов
 .github/workflows/deploy-pages.yml — сборка и публикация на GitHub Pages (PRD §24)
+.github/workflows/tests.yml — CI: unit, компонентные и Playwright E2E
 vite.config.mjs       — React + @tailwindcss/vite, alias @ → src
 tsconfig.json         — paths "@/*"
 pnpm-workspace.yaml   — nodeLinker: hoisted, verifyDepsBeforeRun: false

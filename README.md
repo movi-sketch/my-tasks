@@ -68,6 +68,10 @@ Unit-тесты на чистые функции и data-layer: `& $node "$PWD\s
   Нужны установленный браузер (`playwright install chromium`) и те же тестовые аккаунты;
   в песочнице DSH запуск требует полного доступа, в обычном PowerShell — нет.
 
+Эти же проверки идут в CI — `.github/workflows/tests.yml`: Node 24, `pnpm install`,
+`tsc --noEmit`, unit, компонентные и (для push в `main` / ручного запуска) Playwright Chromium.
+На pull request E2E не запускается, чтобы не трогать боевые данные без секретов.
+
 
 ## Что внутри
 
