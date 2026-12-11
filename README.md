@@ -26,6 +26,8 @@ $node = "$deps\node\bin\node.exe"
 | `.\dev.ps1` | dev-сервер на `http://127.0.0.1:5173/` |
 | `& $node "$PWD\node_modules\typescript\bin\tsc" --noEmit` | проверка типов |
 | `& $node "$PWD\scripts\run-unit-tests.mjs"` | typecheck тестов + unit-тесты (node:test) |
+| `& $node "$PWD\scripts\run-tests.mjs" tests/smoke` | smoke опубликованного сайта (сеть) |
+| `& $node "$PWD\scripts\run-tests.mjs" tests/integration` | RLS-проверки Supabase (сеть, тестовые аккаунты) |
 | `& $node "$PWD\scripts\vite-sandbox.mjs" build` | production-сборка в `dist/` |
 | `& $node "$PWD\scripts\vite-sandbox.mjs" preview` | предпросмотр сборки |
 
@@ -40,8 +42,17 @@ Unit-тесты на чистые функции и data-layer: `& $node "$PWD\s
 фильтр `user_id` и защита от ложного «сохранено»), демо-режим, редирект ссылки сброса и сортировка.
 
 Нужен Node 24 (в проекте `v24.21.0`); тесты используют встроенное удаление типов и
-`--test-isolation=none`. Playwright и smoke-тесты появятся после публикации и ручной проверки
-сайта — до этого их в проекте нет.
+`--test-isolation=none`. Playwright и компонентные тесты появятся после установки
+`jsdom`/Testing Library и ручной проверки сайта — до этого их в проекте нет.
+
+Отдельно, с сетью:
+
+- `& $node "$PWD\scripts\run-tests.mjs" tests/smoke` — 4 проверки опубликованного сайта:
+  200 на главной, ассеты под `/my-tasks/`, `404.html` для `/reset-password` и `/task/:id`,
+  в бандле нет `service_role`, но есть URL Supabase;
+- `& $node "$PWD\scripts\run-tests.mjs" tests/integration` — 2 RLS-проверки на реальном
+  Supabase: B не видит/не меняет/не удаляет задачу A, нельзя вставить задачу с чужим `user_id`.
+  Нужны `.env.local` и тестовые аккаунты `qa-a-…` / `qa-b-…`.
 
 
 ## Что внутри

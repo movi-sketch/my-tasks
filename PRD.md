@@ -145,7 +145,7 @@
 | 2026-12-11 | Ветка `feature/supabase`: Supabase Auth, задачи и геймификация через PostgREST, импорт локальных данных, удаление локального API | готово |
 | 2026-12-11 | Регистрация и восстановление пароля через Supabase Auth: письмо со ссылкой, страница `/reset-password` | готово |
 | 2026-12-11 | Публикация демо на GitHub Pages: `base` `/my-tasks/`, SPA fallback, Redirect URLs; согласовано пользователем | готово |
-| 2026-12-11 | Тесты: две порции unit (116 проверок), typecheck тестов, исправления по разбору кода | готово |
+| 2026-12-11 | Тесты: unit 116, smoke 4, RLS 2; typecheck тестов и исправления по разбору кода | готово |
 
 ### Журнал решений
 
@@ -186,6 +186,7 @@
 - 2026-12-11: добавлены регистрация и восстановление пароля через Supabase Auth: письмо со ссылкой, `/reset-password`, `updateUser`; настройки URL — §23.
 - 2026-12-11: тесты пишутся: unit через встроенный `node:test` без новых зависимостей; первая порция — геймификация, даты, ошибки Auth, data-layer; Playwright и smoke — после публикации (§25).
 - 2026-12-11: вторая порция unit — data-layer (`fetchState`, insert/upsert/onboarded), демо-режим, редирект восстановления, single-flight ссылки сброса, сортировка; всего 116 проверок.
+- 2026-12-11: smoke опубликованного сайта (4 проверки: 200, ассеты, `404.html`, отсутствие `service_role`) и RLS-интеграция (2 проверки: изоляция A/B и запрет чужого `user_id`).
 - 2026-12-11: по разбору кода исправлены ложное «сохранено» при 0 обновлённых строк, откат задачи при сбое XP, сброс формы при смене `id`, повтор ссылки сброса и перевод «invalid email or password».
 
 ## 10. Результаты проверок (2026-11-10)
@@ -1538,23 +1539,28 @@ interface Gamification {
 
 ## 25. Тесты (2026-12-11)
 
-Статус: **реализованы две порции unit-тестов**. Тесты не отменяют ручной сценарий и проверку сайта.
+Статус: **реализованы unit, smoke и RLS-интеграция**. Тесты не отменяют ручной сценарий и проверку сайта.
 
-- Инструмент — встроенный `node:test` (Node 24) без новых зависимостей. Запуск —
+- Инструмент — встроенный `node:test` (Node 24) без новых зависимостей. Unit-запуск —
   `scripts/run-unit-tests.mjs`: сначала `tsc -p tsconfig.tests.json`, затем тесты с
-  `--test-isolation=none` и `TZ=Europe/Moscow`.
-- Покрыто (116 проверок): геймификация (`levelInfo`, `pointsFor`, `applyCompletion`,
+  `--test-isolation=none` и `TZ=Europe/Moscow`. Smoke и RLS — `scripts/run-tests.mjs` с
+  каталогом (`tests/smoke`, `tests/integration`), им нужны сеть и `.env.local`.
+- Покрыто (116 unit-проверок): геймификация (`levelInfo`, `pointsFor`, `applyCompletion`,
   `migrateGamification`, `normalizeGamification`, `computeDailyProgress`, `displayStreak`,
   `formatStreakDays`, `dateKeyOffset`, `localDateKey`), даты (`formatDate`,
   `formatIsoDateLocal`, `isOverdue`, `todayIso`), `mapAuthError`, data-layer (`fetchState`,
   `insertTasks`, `upsertGamification`, `updateTaskRow`/`deleteTaskRow`, `setOnboarded`),
   демо-режим (`sessionStorage`, 401/409, очистка, изоляция от `todo.v1.*`), редирект ссылки
   восстановления, single-flight ссылки сброса и сортировка задач.
+- Smoke опубликованного сайта (4 проверки): главная 200 и HTML приложения, JS-бандл с URL
+  Supabase и без `service_role`, `404.html` отдаёт SPA для `/reset-password` и `/task/:id`.
+- RLS-интеграция (2 проверки на реальном Supabase): B не видит, не меняет и не удаляет задачу A;
+  вставка с чужим `user_id` отклоняется (403).
 - Исправлено по результатам разбора: при сбое геймификации задача откатывается в «активную»;
   `updateTaskRow` больше не показывает ложное «сохранено»; форма задачи сбрасывается при смене
   `id`; кэш неудачной ссылки сброса очищается; «invalid email or password» переводится как
   «Неверный email или пароль».
-- Дальше: component/integration на `TasksContext` (включая откат XP), формы и сброс пароля —
-  для них нужен jsdom; Playwright и smoke — после публикации и ручной проверки (этап 3).
+- Дальше: компонентные тесты (`TasksContext` с откатом XP, формы, сброс пароля) — нужен jsdom;
+  Playwright — после установки браузера и отдельного прогона по сайту.
 - Ограничение: `@types/node` в установке нет, тесты типизируются через минимальный
   `tests/node-shims.d.ts`. При появлении пакета шим удаляется, тесты можно перенести на Vitest.
