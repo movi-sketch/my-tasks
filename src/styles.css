@@ -1,0 +1,621 @@
+/*
+ * Собственные стили поверх Tailwind/shadcn.
+ * Цвета, типографика и отступы — по DESIGN.md v2 «Paper Journal».
+ * Здесь остаётся только то, для чего нет компонента в shadcn:
+ * каркас страницы, плашка задачи, полоса геймификации, корзина, пустые состояния.
+ */
+
+.app {
+  min-height: 100vh;
+}
+
+/* ---------- Каркас страницы ---------- */
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 20px 96px;
+}
+
+.page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.page__header--detail {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.page__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 44px;
+  line-height: 46px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  word-break: break-word;
+}
+
+.page__header--detail .page__title {
+  font-size: 40px;
+  line-height: 44px;
+}
+
+.page__subtitle {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ---------- Действия в шапке и панель вкладок ---------- */
+
+.page__cta {
+  margin-bottom: 10px;
+}
+
+.list-controls {
+  margin-bottom: 10px;
+}
+
+.list-filter {
+  margin-bottom: 20px;
+}
+
+/* ---------- Геймификация ---------- */
+
+.gamification {
+  margin: 20px 0 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gamification__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gamification__level {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.gamification__level-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gamification__label {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gamification__xp {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.gamification__xp-track {
+  width: 64px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.gamification__xp-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ink);
+  transition: width 240ms ease-out;
+}
+
+.gamification__streak {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  padding-top: 1px;
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.gamification__streak svg {
+  color: var(--text-muted);
+}
+
+.gamification__streak--active svg {
+  color: var(--primary);
+}
+
+.gamification__daily {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.gamification__percent {
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  font-size: 44px;
+  line-height: 44px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.gamification__percent--full {
+  color: var(--primary-text);
+}
+
+.gamification__caption {
+  padding-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: right;
+}
+
+.gamification__bar {
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.gamification__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width 240ms ease-out;
+}
+
+/* ---------- Список задач ---------- */
+
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 10px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.task--high {
+  background: var(--priority-high-surface);
+  border-color: var(--priority-high-border);
+  border-left-color: var(--priority-high);
+}
+
+.task--normal {
+  background: var(--priority-normal-surface);
+  border-color: var(--priority-normal-border);
+  border-left-color: var(--priority-normal);
+}
+
+.task--low {
+  background: var(--priority-low-surface);
+  border-color: var(--priority-low-border);
+  border-left-color: var(--priority-low);
+}
+
+.task--high:hover,
+.task--normal:hover,
+.task--low:hover {
+  border-color: var(--border-strong);
+}
+
+.task--high:hover {
+  border-left-color: var(--priority-high);
+}
+
+.task--normal:hover {
+  border-left-color: var(--priority-normal);
+}
+
+.task--low:hover {
+  border-left-color: var(--priority-low);
+}
+
+.task--dragging {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
+.task--clickable {
+  cursor: pointer;
+}
+
+.task__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.task__title {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 0.15s ease;
+}
+
+.task__title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.task--done .task__title {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.task__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.task__due {
+  white-space: nowrap;
+}
+
+.task__due--overdue {
+  color: var(--danger-text);
+  font-weight: 500;
+}
+
+.task__created {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ---------- Пустые состояния ---------- */
+
+.empty {
+  padding: 48px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+.empty__title {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.empty__hint {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.empty__action {
+  margin-top: 20px;
+}
+
+/* ---------- Формы ---------- */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field__error {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ---------- Карточка и действия на странице задачи ---------- */
+
+.card {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.card__actions-right {
+  display: flex;
+  gap: 10px;
+}
+
+.breadcrumbs {
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+.link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.link:hover {
+  color: var(--foreground);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease;
+}
+
+.toggle:hover {
+  border-color: var(--border-strong);
+}
+
+/* ---------- Диалоги ---------- */
+
+.modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.confirm__text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* ---------- Корзина для перетаскивания ---------- */
+
+.trash {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  opacity: 0.55;
+  transition: opacity 0.15s ease, transform 0.15s ease, background-color 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.trash--visible {
+  opacity: 1;
+  transform: scale(1.05);
+  color: var(--foreground);
+}
+
+.trash--over {
+  opacity: 1;
+  transform: scale(1.12);
+  border-color: var(--destructive);
+  background: var(--priority-high-surface);
+  color: var(--destructive);
+  box-shadow: 0 0 0 4px rgba(205, 44, 84, 0.18);
+}
+
+/* ---------- Аккаунт ---------- */
+
+.profile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+  max-width: 720px;
+  margin: 20px auto 0;
+  padding: 0 20px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.profile-bar__email {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-bar__logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.profile-bar__logout:hover {
+  color: var(--foreground);
+}
+
+.auth-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 100vh;
+  padding: 40px 20px;
+}
+
+.auth-brand {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.auth-switch {
+  align-self: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.auth-switch:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Адаптив ---------- */
+
+@media (max-width: 620px) {
+  .page {
+    padding: 24px 14px 92px;
+  }
+
+  .profile-bar {
+    margin-top: 14px;
+    padding: 0 14px;
+  }
+
+  .page__header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page__title {
+    font-size: 32px;
+    line-height: 36px;
+  }
+
+  .page__header--detail .page__title {
+    font-size: 30px;
+    line-height: 34px;
+  }
+
+  .form__row {
+    grid-template-columns: 1fr;
+  }
+
+  .card__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .card__actions-right {
+    justify-content: flex-end;
+  }
+
+  .gamification__percent {
+    font-size: 36px;
+    line-height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gamification__bar-fill,
+  .gamification__xp-fill,
+  .trash,
+  .task,
+  .task__title {
+    transition: none;
+  }
+}

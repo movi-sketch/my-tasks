@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Токены темы — DESIGN.md v2 «Paper Journal».
+ * Семантические переменные shadcn/ui и расширенная палитра живут в одном :root.
+ */
+:root {
+  --radius: 10px;
+
+  --background: #edeae3;
+  --foreground: #141210;
+  --card: #fffdf8;
+  --card-foreground: #141210;
+  --popover: #fffdf8;
+  --popover-foreground: #141210;
+  --primary: #df5b34;
+  --primary-foreground: #141210;
+  --primary-text: #b8431f;
+  --primary-soft: #f7c6b0;
+  --primary-soft-hover: #f0b69d;
+  --primary-soft-foreground: #141210;
+  --secondary: #f4f0e8;
+  --secondary-foreground: #141210;
+  --muted: #f4f0e8;
+  --muted-foreground: #5f5b54;
+  --accent: #f4f0e8;
+  --accent-foreground: #141210;
+  --destructive: #cd2c54;
+  --destructive-foreground: #fffdf8;
+  --danger-text: #c2264a;
+  --border: #ddd8cf;
+  --input: #ddd8cf;
+  --ring: #df5b34;
+
+  --ink: #141210;
+  --ink-hover: #2a2723;
+  --surface: #fffdf8;
+  --surface-muted: #f4f0e8;
+  --surface-raised: #f4f0e8;
+  --surface-overlay: #fffdf8;
+  --border-strong: #c9c2b6;
+  --text-secondary: #5f5b54;
+  --text-muted: #6b665e;
+
+  --priority-high: #cd2c54;
+  --priority-high-surface: #f7dee2;
+  --priority-high-border: #e8bec7;
+  --priority-normal: #5167f4;
+  --priority-normal-surface: #e4e7fa;
+  --priority-normal-border: #c9cff1;
+  --priority-low: #2ddf9b;
+  --priority-low-surface: #d9f4e8;
+  --priority-low-border: #b9e6d2;
+
+  --badge-surface: #f1e5cb;
+  --badge-text: #5f4b22;
+  --badge-border: #e2cfa8;
+
+  --checkbox-border: #8c887e;
+  --checkbox-border-hover: #a09b90;
+
+  --toast: #1b1917;
+  --toast-foreground: #f5f2ec;
+  --overlay: #14121066;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-hover: var(--primary-soft-hover);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-danger-text: var(--danger-text);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-border-strong: var(--border-strong);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-priority-high: var(--priority-high);
+  --color-priority-normal: var(--priority-normal);
+  --color-priority-low: var(--priority-low);
+  --color-priority-high-surface: var(--priority-high-surface);
+  --color-priority-normal-surface: var(--priority-normal-surface);
+  --color-priority-low-surface: var(--priority-low-surface);
+  --color-priority-high-border: var(--priority-high-border);
+  --color-priority-normal-border: var(--priority-normal-border);
+  --color-priority-low-border: var(--priority-low-border);
+  --color-badge-surface: var(--badge-surface);
+  --color-badge-text: var(--badge-text);
+  --color-badge-border: var(--badge-border);
+  --color-checkbox-border: var(--checkbox-border);
+  --color-checkbox-border-hover: var(--checkbox-border-hover);
+  --color-toast: var(--toast);
+  --color-toast-foreground: var(--toast-foreground);
+  --color-overlay: var(--overlay);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--primary-soft);
+    color: var(--ink);
+  }
+}

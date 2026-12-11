@@ -1,0 +1,8 @@
+# Настройки pnpm (pnpm 11 читает их отсюда).
+# hoisted нужен потому, что sandbox окружения не даёт пользоваться
+# symlink/junction-ссылками на глобальный store: node_modules должен
+# состоять из настоящих файлов.
+nodeLinker: hoisted
+# Не запускать скрытый install перед каждым скриптом: в неинтерактивном
+# окружении он падает с ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY.
+verifyDepsBeforeRun: false

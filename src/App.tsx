@@ -1,0 +1,57 @@
+import type { ReactNode } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { Toaster } from '@/components/ui/toaster'
+import { AuthDialog } from './components/AuthDialog'
+import { ProfileBar } from './components/ProfileBar'
+import { StorageNotice } from './components/StorageNotice'
+import { AuthProvider, useAuth } from './context/AuthContext'
+import { TasksProvider } from './context/TasksContext'
+import { ToastProvider } from './context/ToastContext'
+import TaskDetailPage from './pages/TaskDetailPage'
+import TaskListPage from './pages/TaskListPage'
+
+function AuthGate({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth()
+
+  if (loading) {
+    return (
+      <div className="auth-shell">
+        <p className="page__subtitle">Загрузка…</p>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return (
+      <div className="auth-shell">
+        <p className="auth-brand">Мои задачи</p>
+        <AuthDialog />
+      </div>
+    )
+  }
+
+  return children
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AuthGate>
+        <ToastProvider>
+          <TasksProvider>
+            <div className="app">
+              <ProfileBar />
+              <StorageNotice />
+              <Routes>
+                <Route path="/" element={<TaskListPage />} />
+                <Route path="/task/:id" element={<TaskDetailPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+              <Toaster />
+            </div>
+          </TasksProvider>
+        </ToastProvider>
+      </AuthGate>
+    </AuthProvider>
+  )
+}

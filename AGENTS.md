@@ -1,0 +1,105 @@
+# Инструкции проекта: «Мои задачи»
+
+Локальное демо-приложение — личный трекер задач. Работаем **локально**, проект не публикуется.
+
+## Источник истины
+
+Объём, данные и сценарии зафиксированы в [PRD.md](./PRD.md); фактическая структура — в [ARCHITECTURE.md](./ARCHITECTURE.md). Не добавлять функции и не менять согласованные решения без обсуждения. Ход работы ведётся в разделе «Ход работы» файла PRD.md — обновлять его при завершении этапов.
+
+## Что это
+
+React + Vite + TypeScript SPA + локальный Node API. Аккаунты и данные — в SQLite `data/app.sqlite`; `localStorage` — только импорт/backup. Регистрация по email, один активный профиль.
+Два экрана: список `/` и задача `/task/:id`; добавление — в модальном окне; при старте без сессии — вход/регистрация.
+Есть демо-вход с вымышленными данными (PRD §19): он пишет только в `sessionStorage`, не трогает SQLite и не является защитой данных.
+
+## Команды
+
+Node.js и pnpm в этой системе **не в PATH**, используются полные пути:
+
+```powershell
+$deps = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies"
+$node = "$deps\node\bin\node.exe"
+
+# зависимости уже установлены; pnpm install без согласования не запускать:
+# смена store может дать ERR_PNPM_UNEXPECTED_STORE
+
+# проверка типов
+& $node "$PWD\node_modules\typescript\bin\tsc" --noEmit
+
+# сборка (через обёртку, см. ниже)
+& $node "$PWD\scripts\vite-sandbox.mjs" build
+
+# dev-сервер на http://127.0.0.1:5173/ — удобнее всего через .\dev.ps1
+& $node "$PWD\scripts\vite-sandbox.mjs" dev --host 127.0.0.1 --port 5173
+```
+
+`pnpm dev` / `pnpm build` / `pnpm typecheck` в этом окружении не работают напрямую: без `node`
+в PATH скрипты не находят интерпретатор. Используйте `.\dev.ps1` или прямые вызовы выше.
+
+## Особенности окружения (важно)
+
+- **`nodeLinker: hoisted`** в `pnpm-workspace.yaml`. Песочница не даёт пользоваться junction-ссылками
+  на глобальный store: ESM не находит пакеты (`ERR_MODULE_NOT_FOUND`). При смене раскладки
+  `node_modules` нужно переустанавливать зависимости с этим параметром.
+- **`scripts/vite-sandbox.mjs`** — обёртка запуска Vite. На Windows Vite один раз вызывает
+  `exec("net use")`, песочница запрещает такой дочерний процесс (`spawn EPERM`), и запуск падает
+  до сборки. Обёртка заставляет Vite выбрать встроенную ветку без этого вызова.
+  Обёртка не меняет поведение приложения — только способ запуска.
+- **TypeScript 5.9.3**, не 7: у 7-й версии нет платформенного бинарника в этой установке pnpm.
+- **`git` не установлен** — репозиторий не инициализирован.
+- **Headless Chrome** запускается только с `danger-full-access`: песочница блокирует именованные
+  каналы, нужные Chrome для внутренних процессов. Проверка сценария делалась через CDP на порту 9222.
+
+## Структура
+
+```
+index.html            — точка входа, lang="ru"
+components.json       — конфиг shadcn (style new-york, алиасы @/…)
+dev.ps1               — запуск dev-сервера с путём к node
+scripts/vite-sandbox.mjs — запуск Vite в песочнице
+vite.config.mjs       — React + @tailwindcss/vite, alias @ → src
+tsconfig.json         — paths "@/*"
+pnpm-workspace.yaml   — nodeLinker: hoisted, verifyDepsBeforeRun: false
+src/index.css         — Tailwind 4 + токены темы из DESIGN.md
+src/styles.css        — только собственный каркас (страница, плашка, корзина, пустые состояния, полоса геймификации)
+src/main.tsx          — bootstrap, шрифты Inter + Cormorant Garamond, BrowserRouter
+src/App.tsx           — AuthGate, профиль, маршруты (/ , /task/:id, fallback -> /), Toaster
+src/types.ts          — Task (включая completedAt), Priority, Filter, SortMode, подписи приоритетов
+src/seed.ts           — демо-задачи для первого запуска
+src/storage.ts        — импорт старых localStorage-данных и backup; ключи tasks/gamification
+src/mock.ts           — демо-вход и демо-данные в sessionStorage; не защита (PRD §19)
+src/gamification.ts   — чистая логика XP, уровня, дневного процента и страйка
+src/format.ts         — форматирование дат, определение просрочки
+src/lib/utils.ts      — cn() для классов
+src/hooks/use-toast.ts — очередь тостов shadcn
+src/api.ts            — клиент /api (auth, state)
+src/context/AuthContext.tsx — сессия, регистрация, вход, выход
+src/context/TasksContext.tsx — задачи, геймификация, API-синхронизация, undo
+src/context/ToastContext.tsx — обёртка showToast(text, action) поверх shadcn Toast
+src/pages/            — TaskListPage, TaskDetailPage
+src/components/       — AuthDialog, ProfileBar, GamificationStrip, Modal, TaskForm, TaskRow, StatusTabs, SortMenu, TrashZone, StorageNotice, EmptyState
+server/api.mjs        — HTTP API, SQLite, scrypt, сессии
+data/app.sqlite       — база аккаунтов, задач и геймификации
+src/components/ui/    — компоненты shadcn: button, input, textarea, label, checkbox, select, tabs, dropdown-menu, dialog, badge, alert, toast, toaster
+screenshots/          — снимки экранов (артефакты проверки)
+```
+
+## Правила
+
+- UI-компоненты — **shadcn/ui** (на Radix), иконки — **lucide**. Свои компоненты — только там, где нет аналога (плашка задачи, корзина, пустые состояния, каркас страницы).
+- Интерфейс на русском языке.
+- Данные — на локальном сервере в SQLite; `localStorage` только для импорта старых задач и backup. Без внешней сети и сторонних сервисов. Исключение — демо-режим: вымышленные данные в `sessionStorage` (`todo.mock.*`), PRD §19; реальные аккаунты он не затрагивает.
+- Визуальный язык — строго по [DESIGN.md](./DESIGN.md): цвета, типографика, отступы, скругления, запреты.
+- Тесты на этом этапе не пишутся; проверка — сборка и сценарий из PRD (раздел «Результаты проверок»).
+- `git` в системе не установлен — репозиторий не инициализирован.
+
+## Перед изменением интерфейса
+
+Перед любым изменением интерфейса — **кода, стилей, компонентов, текстов или скриншотов** — обязательно прочитать [PRD.md](./PRD.md) и [DESIGN.md](./DESIGN.md):
+
+- в PRD.md — функции, тексты, сценарий, схема данных, разделы 12 «Геймификация» и 15 «Аккаунт и сервер»: их нельзя менять без согласования;
+- в DESIGN.md — сначала раздел «История версий», затем **актуальный раздел «Версия 2.0»**: цвета, типографика, отступы, скругления, тени, компоненты и раздел «Don't». Версия 1.0 сохранена как история, переписывать её нельзя;
+- если PRD.md и DESIGN.md противоречат друг другу — **остановиться, перечислить противоречия пользователю и получить решение**, а не выбирать молча;
+- если задача требует отступить от DESIGN.md или PRD.md — сначала обсудить с пользователем, затем зафиксировать решение в PLAN/PRD, и только после этого писать код.
+
+«На глаз» и «по вкусу» стили не меняются. История версий в DESIGN.md и разделы PRD.md не удаляются: новые решения добавляются с датой и статусом.

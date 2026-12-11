@@ -1,0 +1,40 @@
+# Зависимости
+node_modules/
+
+# Сборка и кеш компилятора
+dist/
+*.tsbuildinfo
+
+# Локальная база: аккаунты, хеши паролей, сессии и её WAL/SHM
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Окружение и секреты
+.env
+.env.*
+!.env.example
+*.local
+.pnpm-store/
+
+# Служебные файлы ОС и редакторов
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Логи
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Локальные артефакты сдачи и рабочие промпты сессий
+homework-my-tasks-*.zip
+PROMPT-*.md
+
+# Скриншоты: в историю идут только актуальные (v2, v3, итерации, демо)
+screenshots/*
+!screenshots/paper-*.png
+!screenshots/auth-*.png
+!screenshots/iter*.png
