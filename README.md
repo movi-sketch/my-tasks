@@ -76,6 +76,9 @@ Unit-тесты на чистые функции и data-layer: `& $node "$PWD\s
   заметки (навигация, форматирование, F5, прошлая неделя).
   Нужны установленный браузер (`playwright install chromium`) и те же тестовые аккаунты;
   в песочнице DSH запуск требует полного доступа, в обычном PowerShell — нет.
+- `& $node "$PWD\node_modules\@playwright\test\cli.js" test tests/e2e/smoke-notes.spec.ts --reporter=list`
+  — smoke заметок на опубликованном сайте. Нужны `SMOKE_TEST_EMAIL` и `SMOKE_TEST_PASSWORD`
+  отдельного аккаунта; без них авторизованные проверки пропускаются. Значения не коммитятся.
 
 В CI — `.github/workflows/ci.yml`: в pull request выполняются `tsc`, unit и компонентные тесты;
 при push в `main` — те же проверки, затем E2E на свежесобранной версии (`vite preview`), и только

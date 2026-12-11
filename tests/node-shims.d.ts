@@ -1,8 +1,11 @@
 // Минимальные объявления Node API для тестов: @types/node в этой установке нет,
 // а тянуть зависимости в песочнице нельзя. При появлении @types/node файл можно удалить.
 
-declare module 'node:test' {
-  export function describe(name: string, fn: () => void): void
+declare const process: {
+  env: Record<string, string | undefined>
+}
+
+declare module 'node:test' {  export function describe(name: string, fn: () => void): void
   export function it(name: string, fn: () => void | Promise<void>): void
   export function it(
     name: string,

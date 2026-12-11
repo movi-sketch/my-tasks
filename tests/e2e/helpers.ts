@@ -34,8 +34,12 @@ function loadSupabaseEnv(): SupabaseEnv | null {
 }
 
 /** Вход через UI. Если уже вошли — сначала выходит. */
-export async function login(page: Page, credentials: { email: string; password: string }): Promise<void> {
-  await page.goto('./')
+export async function login(
+  page: Page,
+  credentials: { email: string; password: string },
+  baseUrl?: string,
+): Promise<void> {
+  await page.goto(baseUrl ?? './')
 
   if (await page.getByRole('button', { name: 'Выйти' }).isVisible()) {
     await page.getByRole('button', { name: 'Выйти' }).click()
