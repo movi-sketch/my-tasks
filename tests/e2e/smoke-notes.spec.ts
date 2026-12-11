@@ -5,11 +5,13 @@ import { deleteWeeklyNote, login } from './helpers'
 const SITE = 'https://movi-sketch.github.io/my-tasks/'
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// Значение из PowerShell/CI иногда приходит в кавычках или с BOM.
+// Значение из PowerShell/CI иногда приходит с кавычками, BOM, префиксом
+// SMOKE_TEST_EMAIL= или лишними символами. Достаём сам адрес.
 function normalizeEmail(value: string | undefined): string {
-  return (value ?? '')
-    .replace(/^\uFEFF/, '')
-    .trim()
+  const raw = (value ?? '').replace(/^\uFEFF/, '').trim()
+  const extracted = raw.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)?.[0]
+  if (extracted) return extracted
+  return raw
     .replace(/^SMOKE_TEST_EMAIL\s*=\s*/i, '')
     .trim()
     .replace(/^["'<]+/, '')
