@@ -616,10 +616,34 @@
 
 /* ---------- Заметки за неделю ---------- */
 
-.week-switcher {
+.notes-header {
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.notes-header__title {
+  margin: 0;
+}
+
+.notes-week {
   display: flex;
-  flex-shrink: 0;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.notes-week__label {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--note-week);
+  font-family: var(--font-serif);
+  font-size: 30px;
+  line-height: 34px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-align: center;
 }
 
 .week-switcher__button {
@@ -736,6 +760,10 @@
 .note-editor__body {
   position: relative;
   padding: 24px;
+  background-color: var(--surface);
+  background-image: radial-gradient(circle, var(--border) 1px, transparent 1.2px);
+  background-size: 20px 20px;
+  background-position: 0 0;
 }
 
 .note-editor__content {
@@ -876,6 +904,15 @@
 
   .note-editor__body {
     padding: 16px;
+  }
+
+  .notes-week {
+    gap: 8px;
+  }
+
+  .notes-week__label {
+    font-size: 24px;
+    line-height: 28px;
   }
 
   .note-placeholder {

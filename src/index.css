@@ -59,6 +59,8 @@
   --badge-text: #5f4b22;
   --badge-border: #e2cfa8;
 
+  --note-week: #8a6a4f;
+
   --checkbox-border: #8c887e;
   --checkbox-border-hover: #a09b90;
 
@@ -114,6 +116,7 @@
   --color-badge-surface: var(--badge-surface);
   --color-badge-text: var(--badge-text);
   --color-badge-border: var(--badge-border);
+  --color-note-week: var(--note-week);
   --color-checkbox-border: var(--checkbox-border);
   --color-checkbox-border-hover: var(--checkbox-border-hover);
   --color-toast: var(--toast);

@@ -22,10 +22,8 @@ export default function WeeklyNotesPage() {
   if (isDemo) {
     return (
       <main className="page page--notes">
-        <header className="page__header">
-          <div>
-            <h1 className="page__title">Заметки</h1>
-          </div>
+        <header className="notes-header">
+          <h1 className="page__title notes-header__title">Заметки</h1>
         </header>
         <p className="page__subtitle">
           Заметки сохраняются в аккаунте. В демо-режиме доступны только задачи.
@@ -154,12 +152,9 @@ function WeeklyNotesContent() {
 
   return (
     <main className="page page--notes">
-      <header className="page__header">
-        <div>
-          <h1 className="page__title">Заметки</h1>
-          <p className="page__subtitle">{weekLabel(weekStart)}</p>
-        </div>
-        <div className="week-switcher">
+      <header className="notes-header">
+        <h1 className="page__title notes-header__title">Заметки</h1>
+        <div className="notes-week">
           <button
             type="button"
             className="week-switcher__button"
@@ -169,6 +164,9 @@ function WeeklyNotesContent() {
           >
             <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
+          <p className="notes-week__label" aria-live="polite">
+            {weekLabel(weekStart)}
+          </p>
           <button
             type="button"
             className="week-switcher__button"
