@@ -1511,10 +1511,25 @@ interface Gamification {
 - Ссылки сброса и `redirect_to` строятся от `window.location.origin + BASE_URL`, а не от
   корня домена; ссылка восстановления, пришедшая на корень, уводится на `BASE_URL`-страницу
   сброса вместе с query/hash (в том числе hash-токены, а не только `?code`/`token_hash`).
-- Supabase → Authentication → URL Configuration: добавить Redirect URLs
-  `https://movi-sketch.github.io/my-tasks/reset-password` и
-  `https://movi-sketch.github.io/my-tasks/auth/confirm`; Site URL для разработки можно
-  оставить `http://127.0.0.1:5173`.
+- Supabase → Authentication → URL Configuration:
+  - **Site URL:** `https://movi-sketch.github.io/my-tasks/` (именно project site с подпапкой,
+    не корень `https://movi-sketch.github.io/`).
+  - **Redirect URLs:** `https://movi-sketch.github.io/my-tasks/`,
+    `https://movi-sketch.github.io/my-tasks/reset-password`,
+    `https://movi-sketch.github.io/my-tasks/auth/confirm`,
+    `http://127.0.0.1:5173/`, `http://127.0.0.1:5173/reset-password`,
+    `http://127.0.0.1:5173/auth/confirm`.
+  - Без этих адресов `resetPasswordForEmail({ redirectTo })` и возврат после подтверждения
+    могут уйти на корень домена или быть отклонены Supabase.
+- **Google-вход не используется:** в коде нет `signInWithOAuth`, кнопки Google нет; на
+  2026-12-11 провайдер `google=false` в `/auth/v1/settings`. Google Cloud OAuth-клиент для
+  этого проекта не настраивается. Если включать Google позже: JS origins —
+  `https://movi-sketch.github.io` (без подпапки), redirect URI —
+  `https://vsqhhsmsvqzofykznkwo.supabase.co/auth/v1/callback`.
+- **Письма Supabase:** на 2026-12-11 `mailer_autoconfirm=true`, то есть подтверждение email
+  выключено; письмо подтверждения сейчас не отправляется. Шаблон восстановления должен
+  использовать `{{ .ConfirmationURL }}` и вести на `/my-tasks/reset-password`; после изменения
+  настроек проверить ссылку из нового письма до ручного теста и smoke.
 
 ### 24.3. Секреты и ограничения
 

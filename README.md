@@ -135,12 +135,17 @@ Run workflow.
 2. В Settings → Secrets and variables → Actions добавьте `VITE_SUPABASE_URL` и
    `VITE_SUPABASE_PUBLISHABLE_KEY`. Publishable key публичен по назначению, защита — RLS;
    service role key в CI не добавляется.
-3. Push в `main` запускает `.github/workflows/ci.yml`: job `test` → `e2e` → `deploy`.
+3. Push в `main` запускает `.github/workflows/ci.yml`: `test` → `e2e` → `build` → `deploy`.
    Ручной запуск — Actions → CI → Run workflow.
-4. В Supabase → Authentication → URL Configuration добавьте Redirect URLs
-   `https://movi-sketch.github.io/my-tasks/reset-password` и
-   `https://movi-sketch.github.io/my-tasks/auth/confirm`. Site URL для разработки можно
-   оставить `http://127.0.0.1:5173`.
+4. В Supabase → Authentication → URL Configuration задайте Site URL
+   `https://movi-sketch.github.io/my-tasks/` и Redirect URLs:
+   `https://movi-sketch.github.io/my-tasks/`,
+   `https://movi-sketch.github.io/my-tasks/reset-password`,
+   `https://movi-sketch.github.io/my-tasks/auth/confirm`,
+   `http://127.0.0.1:5173/`, `http://127.0.0.1:5173/reset-password`,
+   `http://127.0.0.1:5173/auth/confirm`.
+   Google-вход в проекте не используется — Google Cloud OAuth-клиент не нужен. Проверьте
+   шаблон письма восстановления (`{{ .ConfirmationURL }}`) и ссылку из нового письма.
 
 Сборка для Pages идёт с `VITE_BASE=/my-tasks/`: Vite ставит префикс путям ассетов, роутер
 получает `basename`, а копия `index.html` в `dist/404.html` отдаёт приложение при прямом
