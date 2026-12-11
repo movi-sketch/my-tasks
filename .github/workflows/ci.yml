@@ -156,9 +156,64 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     concurrency:
       group: pages
       cancel-in-progress: true
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  smoke:
+    name: smoke
+    needs: deploy
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: .env.local для очистки smoke-данных
+        run: |
+          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_PUBLISHABLE_KEY=%s\n' \
+            "${{ secrets.VITE_SUPABASE_URL }}" \
+            "${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}" > .env.local
+
+      - name: Установка Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # SMOKE_TEST_* передаются только на шаг теста, не на install и не в env job.
+      - name: Smoke опубликованного сайта
+        run: |
+          if [ -z "$SMOKE_TEST_EMAIL" ] || [ -z "$SMOKE_TEST_PASSWORD" ]; then
+            echo "::error::Добавьте SMOKE_TEST_EMAIL и SMOKE_TEST_PASSWORD в Actions Secrets"
+            exit 1
+          fi
+          pnpm exec playwright test tests/e2e/smoke-notes.spec.ts --reporter=list
+        env:
+          SMOKE_BASE_URL: ${{ needs.deploy.outputs.page_url }}
+          SMOKE_TEST_EMAIL: ${{ secrets.SMOKE_TEST_EMAIL }}
+          SMOKE_TEST_PASSWORD: ${{ secrets.SMOKE_TEST_PASSWORD }}
+
+      - name: Артефакты Playwright при падении
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-smoke-results
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore

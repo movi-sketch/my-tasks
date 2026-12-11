@@ -78,11 +78,16 @@ Unit-тесты на чистые функции и data-layer: `& $node "$PWD\s
   в песочнице DSH запуск требует полного доступа, в обычном PowerShell — нет.
 - `& $node "$PWD\node_modules\@playwright\test\cli.js" test tests/e2e/smoke-notes.spec.ts --reporter=list`
   — smoke заметок на опубликованном сайте. Нужны `SMOKE_TEST_EMAIL` и `SMOKE_TEST_PASSWORD`
-  отдельного аккаунта; без них авторизованные проверки пропускаются. Значения не коммитятся.
+  отдельного аккаунта; без них авторизованные проверки пропускаются. `SMOKE_BASE_URL`
+  переопределяет адрес (по умолчанию `https://movi-sketch.github.io/my-tasks/`). Значения
+  не коммитятся. В CI эти два секрета добавляются вручную в
+  Settings → Secrets and variables → Actions (repository secrets); environment для smoke
+  не нужен, deploy использует `github-pages`.
 
 В CI — `.github/workflows/ci.yml`: в pull request выполняются `tsc`, unit и компонентные тесты;
-при push в `main` — те же проверки, затем E2E на свежесобранной версии (`vite preview`), и только
-после успешных `test` и `e2e` запускается деплой GitHub Pages. Ручной запуск — Actions → CI →
+при push в `main` — те же проверки, затем E2E на свежесобранной версии (`vite preview`), сборка
+и деплой GitHub Pages, и только после успешного `deploy` — отдельный `smoke` по опубликованному
+адресу (`SMOKE_BASE_URL` из `deploy.outputs.page_url`). Ручной запуск — Actions → CI →
 Run workflow.
 
 
@@ -138,8 +143,9 @@ Run workflow.
 2. В Settings → Secrets and variables → Actions добавьте `VITE_SUPABASE_URL` и
    `VITE_SUPABASE_PUBLISHABLE_KEY`. Publishable key публичен по назначению, защита — RLS;
    service role key в CI не добавляется.
-3. Push в `main` запускает `.github/workflows/ci.yml`: `test` → `e2e` → `build` → `deploy`.
-   Ручной запуск — Actions → CI → Run workflow.
+3. Push в `main` запускает `.github/workflows/ci.yml`: `test` → `e2e` → `build` → `deploy` →
+   `smoke`. Ручной запуск — Actions → CI → Run workflow. Для `smoke` нужны repository secrets
+   `SMOKE_TEST_EMAIL` и `SMOKE_TEST_PASSWORD`; отдельное environment ему не требуется.
 4. В Supabase → Authentication → URL Configuration задайте Site URL
    `https://movi-sketch.github.io/my-tasks/` и Redirect URLs:
    `https://movi-sketch.github.io/my-tasks/`,

@@ -1607,9 +1607,11 @@ interface Gamification {
   smoke не запускается — только по опубликованному сайту.
 - CI — `.github/workflows/ci.yml`: в pull request — `tsc`, unit и компонентные тесты; при push в
   `main` — те же проверки, затем E2E на собранной версии (`vite preview`, `E2E_PREVIEW=1`) и
-  только после успешных `test`/`e2e` — job `build` (артефакт `github-pages`) и отдельный job
-  `deploy` (GitHub Pages). В E2E и деплое сборка идёт с `VITE_BASE=/my-tasks/`; проверяется
-  `/my-tasks/assets/` в `index.html` и наличие `404.html`.
+  только после успешных `test`/`e2e` — job `build` (артефакт `github-pages`), отдельный job
+  `deploy` (GitHub Pages) и после него job `smoke` по `deploy.outputs.page_url`. В E2E и
+  деплое сборка идёт с `VITE_BASE=/my-tasks/`; проверяется `/my-tasks/assets/` в `index.html`
+  и наличие `404.html`. `smoke` получает `SMOKE_TEST_EMAIL`/`SMOKE_TEST_PASSWORD` только
+  на шаге теста; это repository secrets, отдельное environment не нужно.
 - Исправлено по результатам разбора: при сбое геймификации задача откатывается в «активную»;
   `updateTaskRow` больше не показывает ложное «сохранено»; форма задачи сбрасывается при смене
   `id`; кэш неудачной ссылки сброса очищается; «invalid email or password» переводится как

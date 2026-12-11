@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test'
 import { startOfWeek } from '../../src/lib/week'
 import { deleteWeeklyNote, login } from './helpers'
 
-const SITE = 'https://movi-sketch.github.io/my-tasks/'
+const RAW_SITE = process.env.SMOKE_BASE_URL || 'https://movi-sketch.github.io/my-tasks/'
+const SITE = RAW_SITE.endsWith('/') ? RAW_SITE : `${RAW_SITE}/`
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Значение из PowerShell/CI иногда приходит с кавычками, BOM, префиксом
