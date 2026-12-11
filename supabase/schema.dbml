@@ -1,0 +1,43 @@
+// «Мои задачи» — визуализация схемы для dbdiagram.io.
+// Скопируйте содержимое в https://dbdiagram.io/d
+
+Project my_tasks {
+  database_type: 'PostgreSQL'
+  Note: 'Ветка feature/supabase: задачи и геймификация, доступ по RLS'
+}
+
+Table auth.users {
+  id uuid [pk]
+  email text
+  Note: 'Управляется Supabase Auth'
+}
+
+Table public.tasks {
+  id text [not null, note: 'UUID или demo-*']
+  user_id uuid [not null]
+  title text [not null]
+  description text [not null]
+  priority text [not null, note: 'low | normal | high']
+  due_date date
+  done boolean [not null]
+  created_at timestamptz [not null]
+  completed_at timestamptz
+  position integer [not null, note: 'legacy, в ветке не используется']
+
+  indexes {
+    (user_id, id) [pk]
+    (user_id, position)
+  }
+}
+
+Table public.gamification {
+  user_id uuid [pk]
+  xp integer [not null]
+  awarded jsonb [not null, note: 'taskId -> XP']
+  streak integer [not null]
+  last_active_date date
+  onboarded boolean [not null]
+}
+
+Ref: public.tasks.user_id > auth.users.id
+Ref: public.gamification.user_id - auth.users.id

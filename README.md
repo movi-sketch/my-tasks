@@ -60,6 +60,7 @@ $node = "$deps\node\bin\node.exe"
    `VITE_SUPABASE_ANON_KEY` тоже поддерживается.
 2. Примените по порядку `supabase/migrations/0001_init.sql` и
    `supabase/migrations/0002_text_ids_and_onboarding.sql` в SQL Editor.
+   Сводный снимок схемы — `supabase/schema.sql`; для dbdiagram.io — `supabase/schema.dbml`.
 3. Для локальной демонстрации отключите подтверждение email и установите минимальную длину
    пароля 8 символов в настройках Auth.
 4. `service_role`/secret key, пароль БД и Google Client Secret не добавляйте в `.env.local`,

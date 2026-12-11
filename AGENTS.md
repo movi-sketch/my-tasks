@@ -89,6 +89,8 @@ src/pages/            — TaskListPage, TaskDetailPage
 src/components/       — AuthDialog, ProfileBar, GamificationStrip, Modal, TaskForm, TaskRow, StatusTabs, SortMenu, TrashZone, StorageNotice, EmptyState
 server/api.mjs        — HTTP API, SQLite, scrypt, сессии (только в main; в ветке удалён)
 supabase/migrations/  — SQL-схема, RLS и триггер gamification для ветки feature/supabase
+supabase/schema.sql   — сводный снимок схемы для ревью и нового проекта
+supabase/schema.dbml  — та же схема для визуализации в dbdiagram.io
 data/app.sqlite       — база main; в ветке Supabase — резервная копия
 src/components/ui/    — компоненты shadcn: button, input, textarea, label, checkbox, select, tabs, dropdown-menu, dialog, badge, alert, toast, toaster
 screenshots/          — снимки экранов (артефакты проверки)
