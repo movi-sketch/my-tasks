@@ -21,7 +21,7 @@ export function mapAuthError(error: unknown): string {
   if (/email not confirmed/i.test(message)) {
     return 'Подтвердите email: в Supabase включено подтверждение адреса'
   }
-  if (/unable to validate email|invalid email/i.test(message)) {
+  if (/unable to validate email|invalid email|email address .* is invalid/i.test(message)) {
     return 'Введите корректный email'
   }
   if (/rate limit|too many/i.test(message)) {

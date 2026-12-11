@@ -53,9 +53,10 @@ let startupRecoveryPromise: Promise<unknown | null> | null = null
 /** Обрабатывает code/token_hash, если Supabase вернул не на /reset-password. */
 async function handleStartupRecovery(): Promise<unknown | null> {
   if (!supabase) return null
+  const base = import.meta.env.BASE_URL
   if (
-    window.location.pathname === '/reset-password' ||
-    window.location.pathname === '/auth/confirm'
+    window.location.pathname === `${base}reset-password` ||
+    window.location.pathname === `${base}auth/confirm`
   ) {
     return null
   }
@@ -76,7 +77,7 @@ async function handleStartupRecovery(): Promise<unknown | null> {
         const { error } = await client.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash })
         if (error) return error
       }
-      window.location.replace('/reset-password')
+      window.location.replace(`${import.meta.env.BASE_URL}reset-password`)
       return null
     })()
   }
@@ -182,7 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetPassword = useCallback(async (email: string) => {
     const { error: resetError } = await client().auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}reset-password`,
     })
     if (resetError) throw new Error(mapAuthError(resetError))
   }, [])

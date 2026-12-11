@@ -144,6 +144,7 @@
 | 2026-12-11 | Ветка `feature/supabase`: решение и правки PRD/ARCHITECTURE, каркас клиента и SQL-схема для подключения Supabase | готово |
 | 2026-12-11 | Ветка `feature/supabase`: Supabase Auth, задачи и геймификация через PostgREST, импорт локальных данных, удаление локального API | готово |
 | 2026-12-11 | Регистрация и восстановление пароля через Supabase Auth: письмо со ссылкой, страница `/reset-password` | готово |
+| 2026-12-11 | Публикация демо на GitHub Pages: `base` `/my-tasks/`, SPA fallback, Redirect URLs; согласовано пользователем | в работе |
 
 ### Журнал решений
 
@@ -1470,3 +1471,51 @@ interface Gamification {
 ### 23.4. Вне объёма
 
 - OAuth/Google, magic link, 2FA, смена email, подтверждение email.
+
+## 24. Публикация на GitHub Pages (2026-12-11)
+
+Статус: **согласовано пользователем 2026-12-11, реализуется**. Дополняет §21: демо-версия
+ветки `feature/supabase` публикуется как статический сайт; `main` остаётся локальной версией
+на SQLite. Пункт §21.8 о деплое вне объёма для этого демо снимается.
+
+### 24.1. Решение
+
+- GitHub-аккаунт (username): `movi-sketch`; репозиторий: `my-tasks`. Username задаёт домен
+  `movi-sketch.github.io`, имя репозитория — путь `/my-tasks/`.
+- Адрес проекта: https://movi-sketch.github.io/my-tasks/ — это project site, а не
+  `https://movi-sketch.github.io/`.
+- Репозиторий публичный: на бесплатном плане GitHub Pages работает только для публичных
+  репозиториев. В публичный доступ попадают код, PRD, AGENTS и скриншоты.
+- Публикуется только собранный `dist/`; `.env.local`, `data/` и `node_modules` не публикуются.
+- Деплой — GitHub Actions (`.github/workflows/deploy-pages.yml`) при push в `main`; ручной
+  запуск — `workflow_dispatch`.
+
+### 24.2. Изменения в приложении
+
+- `base` Vite берётся из `VITE_BASE`: в CI `/my-tasks/`, локально `/`; `basename` роутера —
+  из `import.meta.env.BASE_URL`.
+- `404.html` — копия `index.html` (SPA fallback): Pages не переписывает `/task/:id` и
+  `/reset-password` на `index.html`.
+- Ссылки сброса и `redirect_to` строятся от `window.location.origin + BASE_URL`, а не от
+  корня домена; ссылка восстановления, пришедшая на корень, уводится на `BASE_URL`-страницу
+  сброса вместе с query/hash (в том числе hash-токены, а не только `?code`/`token_hash`).
+- Supabase → Authentication → URL Configuration: добавить Redirect URLs
+  `https://movi-sketch.github.io/my-tasks/reset-password` и
+  `https://movi-sketch.github.io/my-tasks/auth/confirm`; Site URL для разработки можно
+  оставить `http://127.0.0.1:5173`.
+
+### 24.3. Секреты и ограничения
+
+- `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY` передаются на сборку через GitHub
+  Actions Secrets. Publishable key публичен по назначению, защита данных — RLS; service role
+  key в клиент, репозиторий и CI не попадает.
+- Сайт доступен всем: регистрация открыта, демо-режим работает, задачи защищены RLS
+  (`auth.uid() = user_id`).
+- Вне объёма: собственный домен, SSR, свой SMTP, приватный репозиторий на бесплатном плане,
+  защита от автоматической регистрации.
+
+### 24.4. Проверка
+
+- Локальная сборка с `VITE_BASE=/my-tasks/`: пути ассетов с префиксом `/my-tasks/`,
+  `dist/404.html` существует, `tsc --noEmit` — 0.
+- После публикации: вход, создание задачи, F5 на `/task/:id`, сброс пароля на Pages-адресе.

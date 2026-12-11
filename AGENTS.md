@@ -1,6 +1,7 @@
 # Инструкции проекта: «Мои задачи»
 
-Локальное демо-приложение — личный трекер задач. Работаем **локально**, проект не публикуется.
+Локальное демо-приложение — личный трекер задач. Работаем **локально**. С 2026-12-11 демо-версия
+ветки `feature/supabase` публикуется на GitHub Pages (PRD §24); `main` по-прежнему не публикуется.
 
 ## Источник истины
 
@@ -29,6 +30,9 @@ $node = "$deps\node\bin\node.exe"
 
 # сборка (через обёртку, см. ниже)
 & $node "$PWD\scripts\vite-sandbox.mjs" build
+
+# сборка для GitHub Pages (PRD §24): префикс путей /my-tasks/
+$env:VITE_BASE = '/my-tasks/'; & $node "$PWD\scripts\vite-sandbox.mjs" build; Remove-Item Env:VITE_BASE
 
 # dev-сервер на http://127.0.0.1:5173/ — удобнее всего через .\dev.ps1
 & $node "$PWD\scripts\vite-sandbox.mjs" dev --host 127.0.0.1 --port 5173
@@ -63,6 +67,7 @@ components.json       — конфиг shadcn (style new-york, алиасы @/�
 .env.example          — образец переменных Supabase (без значений)
 dev.ps1               — запуск dev-сервера с путём к node
 scripts/vite-sandbox.mjs — запуск Vite в песочнице
+.github/workflows/deploy-pages.yml — сборка и публикация на GitHub Pages (PRD §24)
 vite.config.mjs       — React + @tailwindcss/vite, alias @ → src
 tsconfig.json         — paths "@/*"
 pnpm-workspace.yaml   — nodeLinker: hoisted, verifyDepsBeforeRun: false
@@ -100,7 +105,7 @@ screenshots/          — снимки экранов (артефакты про
 
 - UI-компоненты — **shadcn/ui** (на Radix), иконки — **lucide**. Свои компоненты — только там, где нет аналога (плашка задачи, корзина, пустые состояния, каркас страницы).
 - Интерфейс на русском языке.
-- Данные — на локальном сервере в SQLite (`main`). Исключение — ветка `feature/supabase`: Supabase (Auth + Postgres, RLS), PRD §21; это единственное согласованное исключение из правила «без внешней сети». Ключи — только в `.env.local`; service role key не попадает в клиент и репозиторий.
+- Данные — на локальном сервере в SQLite (`main`). Исключение — ветка `feature/supabase`: Supabase (Auth + Postgres, RLS), PRD §21; это единственное согласованное исключение из правила «без внешней сети». Ключи — только в `.env.local` (локально) или в GitHub Actions Secrets (публикация демо, PRD §24); service role key не попадает в клиент и репозиторий.
 - `localStorage` — импорт старых задач, backup и сессия Supabase (только в ветке `feature/supabase`); демо-режим — `sessionStorage`, PRD §19.
 - Визуальный язык — строго по [DESIGN.md](./DESIGN.md): цвета, типографика, отступы, скругления, запреты.
 - Тесты на этом этапе не пишутся; проверка — сборка и сценарий из PRD (раздел «Результаты проверок»).

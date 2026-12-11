@@ -71,6 +71,29 @@ $node = "$deps\node\bin\node.exe"
 
 Демо-режим и `main` не используют Supabase. Подробности — [PRD.md](./PRD.md), §21.
 
+## Публикация на GitHub Pages
+
+Демо-версия ветки `feature/supabase` публикуется как статический сайт:
+**https://movi-sketch.github.io/my-tasks/** (project site, PRD §24). `main` остаётся локальной
+версией на SQLite.
+
+1. Репозиторий `movi-sketch/my-tasks` должен быть **публичным** — на бесплатном плане Pages
+   работает только для публичных репозиториев. В Settings → Pages источник — «GitHub Actions».
+2. В Settings → Secrets and variables → Actions добавьте `VITE_SUPABASE_URL` и
+   `VITE_SUPABASE_PUBLISHABLE_KEY`. Publishable key публичен по назначению, защита — RLS;
+   service role key в CI не добавляется.
+3. Push в `main` запускает `.github/workflows/deploy-pages.yml`; ручной запуск — Actions →
+   «Deploy to GitHub Pages» → Run workflow.
+4. В Supabase → Authentication → URL Configuration добавьте Redirect URLs
+   `https://movi-sketch.github.io/my-tasks/reset-password` и
+   `https://movi-sketch.github.io/my-tasks/auth/confirm`. Site URL для разработки можно
+   оставить `http://127.0.0.1:5173`.
+
+Сборка для Pages идёт с `VITE_BASE=/my-tasks/`: Vite ставит префикс путям ассетов, роутер
+получает `basename`, а копия `index.html` в `dist/404.html` отдаёт приложение при прямом
+заходе на `/task/:id` и `/reset-password`. Ссылка сброса пароля строится от
+`window.location.origin + BASE_URL`, поэтому работает и локально, и на Pages.
+
 ## Регистрация и сброс пароля
 
 Регистрация — email и пароль 8–128 символов; для локальной демонстрации подтверждение email

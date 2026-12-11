@@ -31,14 +31,14 @@ async function processResetLink(): Promise<void> {
   if (tokenHash && type === 'recovery') {
     const { error } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash })
     if (error) throw error
-    window.history.replaceState({}, '', '/reset-password')
+    window.history.replaceState({}, '', `${import.meta.env.BASE_URL}reset-password`)
     return
   }
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (error) throw error
-    window.history.replaceState({}, '', '/reset-password')
+    window.history.replaceState({}, '', `${import.meta.env.BASE_URL}reset-password`)
   }
 }
 
