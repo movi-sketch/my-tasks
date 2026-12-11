@@ -31,7 +31,7 @@ SPA на React + Vite + TypeScript. В `main` данные хранит лока
 | Ошибки входа | перевод ошибок Supabase | [authErrors.ts](src/lib/authErrors.ts) |
 | API-клиент `main` | запросы к `/api` | `src/api.ts` — только в `main` |
 | Сервер `main` | HTTP, SQLite, scrypt, сессии | `server/api.mjs` — только в `main` |
-| Импорт старых данных | чтение localStorage и backup | [storage.ts](src/storage.ts) |
+| Импорт старых данных (`main`) | чтение localStorage и backup | [storage.ts](src/storage.ts) |
 | Демо-вход | фиктивные аккаунты и задачи в sessionStorage | [mock.ts](src/mock.ts) |
 | UI-кит | shadcn/ui, Radix, lucide | [components/ui](src/components/ui) |
 
@@ -208,8 +208,8 @@ Cookie: `HttpOnly`, `SameSite=Lax`, 30 дней.
 
 ## 8. Импорт старых данных (main)
 
-В ветке Supabase импорт `todo.v1.*` выполняет клиент при первом входе и отправляет данные в
-Supabase, а не в `/api/state`; шаги 1–7 ниже описывают `main`.
+В ветке Supabase `todo.v1.*` не импортируются и не очищаются: старые записи остаются в
+браузере, новые задачи пишутся в Supabase. Шаги 1–7 ниже описывают `main`.
 
 1. После входа клиент получает `/api/state`.
 2. Если серверный профиль пуст, читает старые `todo.v1.tasks`/`todo.v1.gamification` без пересева.

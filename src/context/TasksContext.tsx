@@ -27,15 +27,9 @@ import {
 } from '../lib/supabaseData'
 import { createDemoState, readDemoState, writeDemoState } from '../mock'
 import { seedTasks } from '../seed'
-import {
-  backupLocalSnapshot,
-  clearLocalSnapshot,
-  readLocalSnapshot,
-  type StorageIssue,
-} from '../storage'
+import { type StorageIssue } from '../storage'
 import type { Task } from '../types'
 import { useAuth } from './AuthContext'
-import { useToast } from './ToastContext'
 
 export interface TaskInput {
   title: string
@@ -88,7 +82,6 @@ const TasksContext = createContext<TasksContextValue | null>(null)
 
 export function TasksProvider({ children }: { children: ReactNode }) {
   const { user, isDemo } = useAuth()
-  const { showToast } = useToast()
   const userId = user?.id ?? null
 
   const [tasks, setTasks] = useState<Task[]>([])
@@ -125,7 +118,6 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         const remote = await fetchState(userId)
         let nextTasks = remote.tasks
         let nextGame = remote.gamification
-        let imported = false
 
         if (!nextGame) {
           nextGame = migrateGamification(nextTasks)
@@ -135,21 +127,12 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         if (!remote.onboarded) {
           const hasProgress = nextGame.xp > 0 || nextGame.streak > 0
           if (nextTasks.length === 0 && !hasProgress) {
-            const local = readLocalSnapshot()
-            if (local) {
-              nextTasks = local.tasks
-              nextGame = local.gamification ?? migrateGamification(nextTasks)
-              await insertTasks(userId, nextTasks)
-              await upsertGamification(userId, nextGame, false)
-              backupLocalSnapshot()
-              clearLocalSnapshot()
-              imported = true
-            } else {
-              nextTasks = seedTasks()
-              nextGame = migrateGamification(nextTasks)
-              await insertTasks(userId, nextTasks)
-              await upsertGamification(userId, nextGame, false)
-            }
+            // Старые todo.v1.* не импортируем: они остаются в браузере,
+            // новый аккаунт начинается с демо-набора в Supabase.
+            nextTasks = seedTasks()
+            nextGame = migrateGamification(nextTasks)
+            await insertTasks(userId, nextTasks)
+            await upsertGamification(userId, nextGame, false)
           }
           await setOnboarded(userId)
         }
@@ -160,7 +143,6 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         setStorageIssue(null)
         setLoading(false)
         setReady(true)
-        if (imported) showToast('Локальные задачи перенесены в аккаунт')
       } catch (cause) {
         if (cancelled) return
         const message = cause instanceof Error ? cause.message : ''
@@ -174,7 +156,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [userId, isDemo, showToast])
+  }, [userId, isDemo])
 
   // Демо-режим сохраняется в sessionStorage; реальные данные пишутся в Supabase точечно.
   useEffect(() => {
