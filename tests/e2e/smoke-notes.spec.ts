@@ -3,7 +3,21 @@ import { startOfWeek } from '../../src/lib/week'
 import { deleteWeeklyNote, login } from './helpers'
 
 const SITE = 'https://movi-sketch.github.io/my-tasks/'
-const EMAIL = process.env.SMOKE_TEST_EMAIL?.trim()
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// Значение из PowerShell/CI иногда приходит в кавычках или с BOM.
+function normalizeEmail(value: string | undefined): string {
+  return (value ?? '')
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .replace(/^SMOKE_TEST_EMAIL\s*=\s*/i, '')
+    .trim()
+    .replace(/^["'<]+/, '')
+    .replace(/["'>]+$/, '')
+    .trim()
+}
+
+const EMAIL = normalizeEmail(process.env.SMOKE_TEST_EMAIL)
 const PASSWORD = process.env.SMOKE_TEST_PASSWORD
 const hasCredentials = Boolean(EMAIL && PASSWORD)
 const IS_PREVIEW = process.env.E2E_PREVIEW === '1'
@@ -12,6 +26,11 @@ const SMOKE_ONLY = 'Smoke выполняется по опубликованно
 
 function smokeCredentials(): { email: string; password: string } {
   if (!EMAIL || !PASSWORD) throw new Error(MISSING_CREDENTIALS)
+  if (!EMAIL_REGEX.test(EMAIL)) {
+    throw new Error(
+      'SMOKE_TEST_EMAIL имеет неверный формат: уберите кавычки, пробелы и лишние символы',
+    )
+  }
   return { email: EMAIL, password: PASSWORD }
 }
 
