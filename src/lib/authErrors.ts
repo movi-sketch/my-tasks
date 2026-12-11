@@ -9,6 +9,15 @@ export function mapAuthError(error: unknown): string {
   if (/password should be at least/i.test(message)) {
     return 'Пароль должен быть не короче 8 символов'
   }
+  if (/should be different from the old password/i.test(message)) {
+    return 'Новый пароль должен отличаться от старого'
+  }
+  if (/auth session missing|session_not_found|invalid or has expired/i.test(message)) {
+    return 'Ссылка недействительна или истекла. Запросите новую.'
+  }
+  if (/for security purposes.*(seconds|minute)/i.test(message)) {
+    return 'Слишком часто. Подождите минуту и повторите'
+  }
   if (/email not confirmed/i.test(message)) {
     return 'Подтвердите email: в Supabase включено подтверждение адреса'
   }

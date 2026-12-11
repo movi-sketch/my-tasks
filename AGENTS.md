@@ -85,7 +85,7 @@ src/hooks/use-toast.ts — очередь тостов shadcn
 src/context/AuthContext.tsx — сессия, регистрация, вход, выход
 src/context/TasksContext.tsx — задачи, геймификация, Supabase-синхронизация, undo
 src/context/ToastContext.tsx — обёртка showToast(text, action) поверх shadcn Toast
-src/pages/            — TaskListPage, TaskDetailPage
+src/pages/            — TaskListPage, TaskDetailPage, ResetPasswordPage
 src/components/       — AuthDialog, ProfileBar, GamificationStrip, Modal, TaskForm, TaskRow, StatusTabs, SortMenu, TrashZone, StorageNotice, EmptyState
 server/api.mjs        — HTTP API, SQLite, scrypt, сессии (только в main; в ветке удалён)
 supabase/migrations/  — SQL-схема, RLS и триггер gamification для ветки feature/supabase

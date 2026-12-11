@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '../context/AuthContext'
 import { DEMO_EMAIL, DEMO_ENABLED, DEMO_PASSWORD } from '../mock'
 
-type Mode = 'register' | 'login'
+type Mode = 'register' | 'login' | 'reset'
 
 const FIELD_LABEL = 'text-[11px] font-medium uppercase tracking-[0.08em] text-text-secondary'
 const FIELD_INPUT = 'h-10 rounded-[6px] border border-transparent bg-surface-muted px-3 text-[15px] text-foreground'
@@ -21,6 +21,7 @@ export function AuthDialog() {
   const {
     register,
     login,
+    resetPassword,
     demoLogin,
     demoRegister,
     lastEmail,
@@ -33,12 +34,22 @@ export function AuthDialog() {
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [resetSent, setResetSent] = useState(false)
 
-  const switchMode = (next: Mode) => {
+  const switchMode = (next: 'register' | 'login') => {
     setMode(next)
     setPassword('')
     setConfirm('')
     setError('')
+    setResetSent(false)
+  }
+
+  const enterReset = () => {
+    setMode('reset')
+    setPassword('')
+    setConfirm('')
+    setError('')
+    setResetSent(false)
   }
 
   const enterDemo = () => {
@@ -48,6 +59,7 @@ export function AuthDialog() {
     setPassword(DEMO_PASSWORD)
     setConfirm('')
     setError('')
+    setResetSent(false)
   }
 
   const exitDemo = () => {
@@ -57,6 +69,7 @@ export function AuthDialog() {
     setPassword('')
     setConfirm('')
     setError('')
+    setResetSent(false)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -68,6 +81,21 @@ export function AuthDialog() {
       setError('Введите корректный email')
       return
     }
+
+    if (mode === 'reset') {
+      setBusy(true)
+      setError('')
+      try {
+        await resetPassword(normalizedEmail)
+        setResetSent(true)
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Не удалось отправить письмо')
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+
     if (password.length < 8 || password.length > 128) {
       setError('Пароль должен быть от 8 до 128 символов')
       return
@@ -95,6 +123,18 @@ export function AuthDialog() {
     }
   }
 
+  const title =
+    mode === 'reset' ? 'Восстановление пароля' : mode === 'register' ? 'Регистрация' : 'Вход'
+
+  const description =
+    mode === 'reset'
+      ? 'Укажите email аккаунта — пришлём ссылку для сброса пароля.'
+      : demoMode
+        ? 'Имитация входа: данные вымышлены и живут только в этой вкладке.'
+        : mode === 'register'
+          ? 'Создайте локальный аккаунт, чтобы задачи сохранялись на сервере.'
+          : 'Войдите, чтобы вернуться к своим задачам.'
+
   return (
     <Dialog open onOpenChange={() => undefined}>
       <DialogContent
@@ -103,14 +143,10 @@ export function AuthDialog() {
       >
         <DialogHeader>
           <DialogTitle className="font-serif text-[30px] leading-[34px] font-medium tracking-[-0.01em]">
-            {mode === 'register' ? 'Регистрация' : 'Вход'}
+            {title}
           </DialogTitle>
           <DialogDescription className="text-[13px] leading-[20px] text-text-secondary">
-            {demoMode
-              ? 'Имитация входа: данные вымышлены и живут только в этой вкладке.'
-              : mode === 'register'
-                ? 'Создайте локальный аккаунт, чтобы задачи сохранялись на сервере.'
-                : 'Войдите, чтобы вернуться к своим задачам.'}
+            {description}
           </DialogDescription>
         </DialogHeader>
 
@@ -130,75 +166,118 @@ export function AuthDialog() {
           </div>
         )}
 
-        <form className="form" onSubmit={handleSubmit} noValidate>
-          <div className="field">
-            <Label className={FIELD_LABEL} htmlFor="auth-email">
-              Email
-            </Label>
-            <Input
-              id="auth-email"
-              className={FIELD_INPUT}
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              aria-invalid={Boolean(error)}
-              autoFocus
-            />
+        {resetSent ? (
+          <div className="flex flex-col gap-3">
+            <p className="m-0 text-[13px] leading-[20px] text-text-secondary">
+              Если такой email зарегистрирован, мы отправили ссылку для сброса пароля. Проверьте
+              почту и папку «Спам».
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 w-full rounded-[6px]"
+              onClick={() => switchMode('login')}
+            >
+              Назад ко входу
+            </Button>
           </div>
-
-          <div className="field">
-            <Label className={FIELD_LABEL} htmlFor="auth-password">
-              Пароль
-            </Label>
-            <Input
-              id="auth-password"
-              className={FIELD_INPUT}
-              type="password"
-              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              aria-invalid={Boolean(error)}
-            />
-          </div>
-
-          {mode === 'register' && (
+        ) : (
+          <form className="form" onSubmit={handleSubmit} noValidate>
             <div className="field">
-              <Label className={FIELD_LABEL} htmlFor="auth-confirm">
-                Повторите пароль
+              <Label className={FIELD_LABEL} htmlFor="auth-email">
+                Email
               </Label>
               <Input
-                id="auth-confirm"
+                id="auth-email"
                 className={FIELD_INPUT}
-                type="password"
-                autoComplete="new-password"
-                value={confirm}
-                onChange={(event) => setConfirm(event.target.value)}
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
                 aria-invalid={Boolean(error)}
+                autoFocus
               />
             </div>
-          )}
 
-          {(error || authError) && (
-            <p className="field__error" role="alert">
-              {error || authError}
-            </p>
-          )}
+            {mode !== 'reset' && (
+              <div className="field">
+                <Label className={FIELD_LABEL} htmlFor="auth-password">
+                  Пароль
+                </Label>
+                <Input
+                  id="auth-password"
+                  className={FIELD_INPUT}
+                  type="password"
+                  autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  aria-invalid={Boolean(error)}
+                />
+              </div>
+            )}
 
-          <Button type="submit" className="h-10 w-full rounded-[6px]" disabled={busy}>
-            {busy ? 'Подождите…' : mode === 'register' ? 'Зарегистрироваться' : 'Войти'}
-          </Button>
+            {mode === 'login' && !demoMode && (
+              <button
+                type="button"
+                className="self-end bg-transparent p-0 text-[12px] leading-[16px] text-text-secondary hover:text-foreground"
+                onClick={enterReset}
+              >
+                Забыли пароль?
+              </button>
+            )}
 
-          <button
-            type="button"
-            className="auth-switch"
-            onClick={() => switchMode(mode === 'register' ? 'login' : 'register')}
-          >
-            {mode === 'register' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}
-          </button>
-        </form>
+            {mode === 'register' && (
+              <div className="field">
+                <Label className={FIELD_LABEL} htmlFor="auth-confirm">
+                  Повторите пароль
+                </Label>
+                <Input
+                  id="auth-confirm"
+                  className={FIELD_INPUT}
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirm}
+                  onChange={(event) => setConfirm(event.target.value)}
+                  aria-invalid={Boolean(error)}
+                />
+              </div>
+            )}
 
-        {DEMO_ENABLED && !demoMode && (
+            {(error || authError) && (
+              <p className="field__error" role="alert">
+                {error || authError}
+              </p>
+            )}
+
+            <Button type="submit" className="h-10 w-full rounded-[6px]" disabled={busy}>
+              {busy
+                ? 'Подождите…'
+                : mode === 'reset'
+                  ? 'Отправить ссылку'
+                  : mode === 'register'
+                    ? 'Зарегистрироваться'
+                    : 'Войти'}
+            </Button>
+
+            <button
+              type="button"
+              className="auth-switch"
+              onClick={() =>
+                mode === 'reset'
+                  ? switchMode('login')
+                  : switchMode(mode === 'register' ? 'login' : 'register')
+              }
+            >
+              {mode === 'reset'
+                ? 'Назад ко входу'
+                : mode === 'register'
+                  ? 'Уже есть аккаунт? Войти'
+                  : 'Нет аккаунта? Зарегистрироваться'}
+            </button>
+          </form>
+        )}
+
+        {DEMO_ENABLED && !demoMode && mode !== 'reset' && (
           <div className="flex flex-col gap-2">
             <div
               className="flex items-center gap-3 text-[12px] leading-[16px] text-text-muted"

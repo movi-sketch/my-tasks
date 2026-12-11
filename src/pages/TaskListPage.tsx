@@ -8,7 +8,7 @@ import { StatusTabs } from '../components/StatusTabs'
 import { TaskRow } from '../components/TaskRow'
 import { TrashZone } from '../components/TrashZone'
 import { EMPTY_FORM, TaskForm, type TaskFormValues } from '../components/TaskForm'
-import { useTasks } from '../context/TasksContext'
+import { useTasks, type RemovedTask } from '../context/TasksContext'
 import { useToast } from '../context/ToastContext'
 import type { Filter, SortMode, Task } from '../types'
 
@@ -45,6 +45,12 @@ export default function TaskListPage() {
   const [isOverTrash, setIsOverTrash] = useState(false)
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
   const [taskToComplete, setTaskToComplete] = useState<Task | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [completing, setCompleting] = useState(false)
+  const [completeError, setCompleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const submittingRef = useRef(false)
 
   const counts = useMemo<Record<Filter, number>>(
@@ -72,15 +78,18 @@ export default function TaskListPage() {
     submittingRef.current = false
     setForm(EMPTY_FORM)
     setError('')
+    setSaveError('')
+    setSaving(false)
     setIsModalOpen(true)
   }
 
   const closeModal = () => {
     setIsModalOpen(false)
     setError('')
+    setSaveError('')
   }
 
-  const handleCreate = (event: FormEvent<HTMLFormElement>) => {
+  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     // Защита от двойного клика/двойного Enter: ref срабатывает синхронно.
     if (submittingRef.current) return
@@ -91,13 +100,28 @@ export default function TaskListPage() {
     }
 
     submittingRef.current = true
-    addTask({
-      title: form.title,
-      description: form.description,
-      priority: form.priority,
-      dueDate: form.dueDate || null,
-    })
-    closeModal()
+    setSaving(true)
+    setSaveError('')
+    try {
+      await addTask({
+        title: form.title,
+        description: form.description,
+        priority: form.priority,
+        dueDate: form.dueDate || null,
+      })
+      showToast('Задача сохранена')
+      closeModal()
+    } catch (cause) {
+      // Форма остаётся открытой с введёнными значениями — можно повторить.
+      setSaveError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : 'Не удалось сохранить задачу',
+      )
+    } finally {
+      setSaving(false)
+      submittingRef.current = false
+    }
   }
 
   /** Снятие отметки — сразу; постановка «выполнено» — через подтверждение. */
@@ -105,19 +129,49 @@ export default function TaskListPage() {
     const task = tasks.find((item) => item.id === id)
     if (!task) return
     if (task.done) {
-      toggleTask(id)
+      void uncompleteTask(id)
       return
     }
     setTaskToComplete(task)
+    setCompleteError('')
   }
 
-  const cancelComplete = () => setTaskToComplete(null)
+  const uncompleteTask = async (id: string) => {
+    try {
+      await toggleTask(id)
+      showToast('Отметка снята')
+    } catch (cause) {
+      showToast(
+        cause instanceof Error ? cause.message : 'Не удалось сохранить отметку',
+        { label: 'Повторить', onClick: () => void uncompleteTask(id) },
+      )
+    }
+  }
 
-  const confirmComplete = () => {
-    if (!taskToComplete) return
-    const outcome = toggleTask(taskToComplete.id)
+  const cancelComplete = () => {
+    if (completing) return
     setTaskToComplete(null)
-    if (outcome.levelUp) showToast(`Новый уровень: ${outcome.levelUp}`)
+    setCompleteError('')
+  }
+
+  const confirmComplete = async () => {
+    if (!taskToComplete || completing) return
+    setCompleting(true)
+    setCompleteError('')
+    try {
+      const outcome = await toggleTask(taskToComplete.id)
+      setTaskToComplete(null)
+      if (outcome.levelUp) showToast(`Новый уровень: ${outcome.levelUp}`)
+      else showToast('Задача выполнена')
+    } catch (cause) {
+      setCompleteError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : 'Не удалось сохранить задачу',
+      )
+    } finally {
+      setCompleting(false)
+    }
   }
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
@@ -125,16 +179,48 @@ export default function TaskListPage() {
     setDraggedTask(null)
     if (!id) return
     const task = tasks.find((item) => item.id === id)
-    if (task) setTaskToDelete(task)
+    if (task) {
+      setTaskToDelete(task)
+      setDeleteError('')
+    }
   }
 
-  const cancelDelete = () => setTaskToDelete(null)
-
-  const confirmDelete = () => {
-    if (!taskToDelete) return
-    const removed = removeTask(taskToDelete.id)
+  const cancelDelete = () => {
+    if (deleting) return
     setTaskToDelete(null)
-    if (removed) showToast('Задача удалена', { label: 'Отменить', onClick: () => restoreTask(removed) })
+    setDeleteError('')
+  }
+
+  const undoRemove = async (removed: RemovedTask) => {
+    try {
+      await restoreTask(removed)
+    } catch (cause) {
+      showToast(
+        cause instanceof Error ? cause.message : 'Не удалось восстановить задачу',
+        { label: 'Повторить', onClick: () => void undoRemove(removed) },
+      )
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!taskToDelete || deleting) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      const removed = await removeTask(taskToDelete.id)
+      setTaskToDelete(null)
+      if (removed) {
+        showToast('Задача удалена', { label: 'Отменить', onClick: () => void undoRemove(removed) })
+      }
+    } catch (cause) {
+      setDeleteError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : 'Не удалось удалить задачу',
+      )
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const emptyText = EMPTY_TEXT[filter]
@@ -208,12 +294,17 @@ export default function TaskListPage() {
         <Modal title="Новая задача" onClose={closeModal}>
           <form onSubmit={handleCreate} noValidate>
             <TaskForm idPrefix="create" values={form} error={error} onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} />
+            {saveError && (
+              <p className="field__error" role="alert">
+                {saveError}
+              </p>
+            )}
             <div className="modal__actions">
-              <Button type="button" variant="outline" className="h-10 rounded-[6px] px-3.5" onClick={closeModal}>
+              <Button type="button" variant="outline" className="h-10 rounded-[6px] px-3.5" onClick={closeModal} disabled={saving}>
                 Отмена
               </Button>
-              <Button type="submit" className="h-10 rounded-[6px] px-3.5">
-                Добавить
+              <Button type="submit" className="h-10 rounded-[6px] px-3.5" disabled={saving}>
+                {saving ? 'Сохранение…' : 'Добавить'}
               </Button>
             </div>
           </form>
@@ -223,12 +314,17 @@ export default function TaskListPage() {
       {taskToComplete && (
         <Modal title="Пометить задачу как выполненную?" onClose={cancelComplete}>
           <p className="confirm__text">«{taskToComplete.title}» переместится во вкладку «Выполненные».</p>
+          {completeError && (
+            <p className="field__error" role="alert">
+              {completeError}
+            </p>
+          )}
           <div className="modal__actions">
-            <Button type="button" variant="outline" className="h-10 rounded-[6px] px-3.5" onClick={cancelComplete}>
+            <Button type="button" variant="outline" className="h-10 rounded-[6px] px-3.5" onClick={cancelComplete} disabled={completing}>
               Отмена
             </Button>
-            <Button type="button" className="h-10 rounded-[6px] px-3.5" onClick={confirmComplete}>
-              Пометить выполненной
+            <Button type="button" className="h-10 rounded-[6px] px-3.5" onClick={confirmComplete} disabled={completing}>
+              {completing ? 'Сохранение…' : 'Пометить выполненной'}
             </Button>
           </div>
         </Modal>
@@ -237,16 +333,22 @@ export default function TaskListPage() {
       {taskToDelete && (
         <Modal title="Удалить задачу?" onClose={cancelDelete}>
           <p className="confirm__text">«{taskToDelete.title}» будет удалена. Действие можно отменить сразу после удаления.</p>
+          {deleteError && (
+            <p className="field__error" role="alert">
+              {deleteError}
+            </p>
+          )}
           <div className="modal__actions">
-            <Button type="button" variant="outline" className="h-10 rounded-[6px] px-3.5" onClick={cancelDelete}>
+            <Button type="button" variant="outline" className="h-10 rounded-[6px] px-3.5" onClick={cancelDelete} disabled={deleting}>
               Отмена
             </Button>
             <Button
               type="button"
               className="h-10 rounded-[6px] bg-destructive px-3.5 text-[14px] text-destructive-foreground hover:bg-destructive/90"
               onClick={confirmDelete}
+              disabled={deleting}
             >
-              Удалить
+              {deleting ? 'Удаление…' : 'Удалить'}
             </Button>
           </div>
         </Modal>

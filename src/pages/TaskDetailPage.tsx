@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label'
 import { EmptyState } from '../components/EmptyState'
 import { Modal } from '../components/Modal'
 import { EMPTY_FORM, TaskForm, type TaskFormValues } from '../components/TaskForm'
-import { useTasks } from '../context/TasksContext'
+import { useTasks, type RemovedTask } from '../context/TasksContext'
 import { useToast } from '../context/ToastContext'
 import { formatDate, formatIsoDateLocal } from '../format'
 
@@ -31,8 +31,14 @@ export default function TaskDetailPage() {
       : EMPTY_FORM,
   )
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [confirmComplete, setConfirmComplete] = useState(false)
+  const [completing, setCompleting] = useState(false)
+  const [completeError, setCompleteError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   if (!task) {
     return (
@@ -59,31 +65,116 @@ export default function TaskDetailPage() {
   const confirmDiscard = () =>
     !isDirty || window.confirm('Есть несохранённые изменения. Выйти без сохранения?')
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (saving) return
     if (!form.title.trim()) {
       setError('Введите название задачи')
       return
     }
-    updateTask(task.id, {
-      title: form.title.trim(),
-      description: form.description.trim(),
-      priority: form.priority,
-      dueDate: form.dueDate || null,
-    })
-    showToast('Изменения сохранены')
-    navigate('/')
+    setSaving(true)
+    setSaveError('')
+    try {
+      await updateTask(task.id, {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        priority: form.priority,
+        dueDate: form.dueDate || null,
+      })
+      showToast('Изменения сохранены')
+      navigate('/')
+    } catch (cause) {
+      // Форма остаётся заполненной — можно нажать «Сохранить» ещё раз.
+      setSaveError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : 'Не удалось сохранить изменения',
+      )
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const handleDelete = () => setConfirmDelete(true)
+  const uncompleteTask = async () => {
+    try {
+      await toggleTask(task.id)
+      showToast('Отметка снята')
+    } catch (cause) {
+      showToast(
+        cause instanceof Error ? cause.message : 'Не удалось сохранить отметку',
+        { label: 'Повторить', onClick: () => void uncompleteTask() },
+      )
+    }
+  }
 
-  const cancelDelete = () => setConfirmDelete(false)
+  const cancelComplete = () => {
+    if (completing) return
+    setConfirmComplete(false)
+    setCompleteError('')
+  }
 
-  const handleConfirmDelete = () => {
-    const removed = removeTask(task.id)
+  const confirmTaskComplete = async () => {
+    if (completing) return
+    setCompleting(true)
+    setCompleteError('')
+    try {
+      const outcome = await toggleTask(task.id)
+      setConfirmComplete(false)
+      if (outcome.levelUp) showToast(`Новый уровень: ${outcome.levelUp}`)
+      else showToast('Задача выполнена')
+    } catch (cause) {
+      setCompleteError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : 'Не удалось сохранить задачу',
+      )
+    } finally {
+      setCompleting(false)
+    }
+  }
+
+  const handleDelete = () => {
+    setConfirmDelete(true)
+    setDeleteError('')
+  }
+
+  const cancelDelete = () => {
+    if (deleting) return
     setConfirmDelete(false)
-    if (removed) showToast('Задача удалена', { label: 'Отменить', onClick: () => restoreTask(removed) })
-    navigate('/')
+    setDeleteError('')
+  }
+
+  const undoRemove = async (removed: RemovedTask) => {
+    try {
+      await restoreTask(removed)
+    } catch (cause) {
+      showToast(
+        cause instanceof Error ? cause.message : 'Не удалось восстановить задачу',
+        { label: 'Повторить', onClick: () => void undoRemove(removed) },
+      )
+    }
+  }
+
+  const handleConfirmDelete = async () => {
+    if (deleting) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      const removed = await removeTask(task.id)
+      setConfirmDelete(false)
+      if (removed) {
+        showToast('Задача удалена', { label: 'Отменить', onClick: () => void undoRemove(removed) })
+      }
+      navigate('/')
+    } catch (cause) {
+      setDeleteError(
+        cause instanceof Error && cause.message
+          ? cause.message
+          : 'Не удалось удалить задачу',
+      )
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const handleCancel = () => {
@@ -118,8 +209,11 @@ export default function TaskDetailPage() {
             className="size-[18px] rounded-full border-[1.5px] border-checkbox-border bg-transparent data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground hover:border-checkbox-border-hover"
             checked={task.done}
             onCheckedChange={() => {
-              if (task.done) toggleTask(task.id)
-              else setConfirmComplete(true)
+              if (task.done) void uncompleteTask()
+              else {
+                setConfirmComplete(true)
+                setCompleteError('')
+              }
             }}
           />
           <span>Выполнено</span>
@@ -129,43 +223,47 @@ export default function TaskDetailPage() {
       <form className="card" onSubmit={handleSubmit} noValidate>
         <TaskForm idPrefix="edit" values={form} error={error} onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))} />
 
+        {saveError && (
+          <p className="field__error" role="alert">
+            {saveError}
+          </p>
+        )}
+
         <div className="card__actions">
           <Button
             type="button"
             variant="outline"
             className="h-10 rounded-[6px] border-destructive/40 px-3.5 text-[14px] text-destructive hover:bg-priority-high-surface hover:text-destructive"
             onClick={handleDelete}
+            disabled={saving || deleting}
           >
             Удалить
           </Button>
           <div className="card__actions-right">
-            <Button type="button" variant="outline" className={ACTION} onClick={handleCancel}>
+            <Button type="button" variant="outline" className={ACTION} onClick={handleCancel} disabled={saving}>
               Отмена
             </Button>
-            <Button type="submit" className={ACTION}>
-              Сохранить
+            <Button type="submit" className={ACTION} disabled={saving}>
+              {saving ? 'Сохранение…' : 'Сохранить'}
             </Button>
           </div>
         </div>
       </form>
 
       {confirmComplete && (
-        <Modal title="Пометить задачу как выполненную?" onClose={() => setConfirmComplete(false)}>
+        <Modal title="Пометить задачу как выполненную?" onClose={cancelComplete}>
           <p className="confirm__text">«{task.title}» переместится во вкладку «Выполненные».</p>
+          {completeError && (
+            <p className="field__error" role="alert">
+              {completeError}
+            </p>
+          )}
           <div className="modal__actions">
-            <Button type="button" variant="outline" className={ACTION} onClick={() => setConfirmComplete(false)}>
+            <Button type="button" variant="outline" className={ACTION} onClick={cancelComplete} disabled={completing}>
               Отмена
             </Button>
-            <Button
-              type="button"
-              className={ACTION}
-              onClick={() => {
-                const outcome = toggleTask(task.id)
-                setConfirmComplete(false)
-                if (outcome.levelUp) showToast(`Новый уровень: ${outcome.levelUp}`)
-              }}
-            >
-              Пометить выполненной
+            <Button type="button" className={ACTION} onClick={confirmTaskComplete} disabled={completing}>
+              {completing ? 'Сохранение…' : 'Пометить выполненной'}
             </Button>
           </div>
         </Modal>
@@ -176,16 +274,22 @@ export default function TaskDetailPage() {
           <p className="confirm__text">
             «{task.title}» будет удалена. Действие можно отменить сразу после удаления.
           </p>
+          {deleteError && (
+            <p className="field__error" role="alert">
+              {deleteError}
+            </p>
+          )}
           <div className="modal__actions">
-            <Button type="button" variant="outline" className={ACTION} onClick={cancelDelete}>
+            <Button type="button" variant="outline" className={ACTION} onClick={cancelDelete} disabled={deleting}>
               Отмена
             </Button>
             <Button
               type="button"
               className={`${ACTION} bg-destructive text-destructive-foreground hover:bg-destructive/90`}
               onClick={handleConfirmDelete}
+              disabled={deleting}
             >
-              Удалить
+              {deleting ? 'Удаление…' : 'Удалить'}
             </Button>
           </div>
         </Modal>

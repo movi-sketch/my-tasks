@@ -30,6 +30,8 @@ interface AuthContextValue {
   isDemo: boolean
   register: (email: string, password: string) => Promise<void>
   login: (email: string, password: string) => Promise<void>
+  resetPassword: (email: string) => Promise<void>
+  updatePassword: (password: string) => Promise<void>
   demoLogin: (email: string, password: string) => Promise<void>
   demoRegister: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
@@ -44,6 +46,41 @@ function client() {
 
 function toAuthUser(user: { id: string; email?: string | null }): AuthUser {
   return { id: user.id, email: user.email ?? '' }
+}
+
+let startupRecoveryPromise: Promise<unknown | null> | null = null
+
+/** Обрабатывает code/token_hash, если Supabase вернул не на /reset-password. */
+async function handleStartupRecovery(): Promise<unknown | null> {
+  if (!supabase) return null
+  if (
+    window.location.pathname === '/reset-password' ||
+    window.location.pathname === '/auth/confirm'
+  ) {
+    return null
+  }
+
+  const url = new URL(window.location.href)
+  const code = url.searchParams.get('code')
+  const tokenHash = url.searchParams.get('token_hash')
+  const type = url.searchParams.get('type')
+  if (!code && !(tokenHash && type === 'recovery')) return null
+
+  const client = supabase
+  if (!startupRecoveryPromise) {
+    startupRecoveryPromise = (async () => {
+      if (code) {
+        const { error } = await client.auth.exchangeCodeForSession(code)
+        if (error) return error
+      } else if (tokenHash && type === 'recovery') {
+        const { error } = await client.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash })
+        if (error) return error
+      }
+      window.location.replace('/reset-password')
+      return null
+    })()
+  }
+  return startupRecoveryPromise
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -68,6 +105,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false)
       return
     }
+
+    void handleStartupRecovery().then((recoveryError) => {
+      if (recoveryError) setError(mapAuthError(recoveryError))
+    })
 
     let cancelled = false
 
@@ -139,6 +180,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null)
   }, [])
 
+  const resetPassword = useCallback(async (email: string) => {
+    const { error: resetError } = await client().auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    })
+    if (resetError) throw new Error(mapAuthError(resetError))
+  }, [])
+
+  const updatePassword = useCallback(async (password: string) => {
+    const { error: updateError } = await client().auth.updateUser({ password })
+    if (updateError) throw new Error(mapAuthError(updateError))
+  }, [])
+
   const demoLogin = useCallback(async (email: string, password: string) => {
     const demoUser = mockLogin(email, password)
     setUser(demoUser)
@@ -183,11 +236,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isDemo: mode === 'demo',
       register,
       login,
+      resetPassword,
+      updatePassword,
       demoLogin,
       demoRegister,
       logout,
     }),
-    [user, lastEmail, loading, error, mode, register, login, demoLogin, demoRegister, logout],
+    [
+      user,
+      lastEmail,
+      loading,
+      error,
+      mode,
+      register,
+      login,
+      resetPassword,
+      updatePassword,
+      demoLogin,
+      demoRegister,
+      logout,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

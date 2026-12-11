@@ -9,6 +9,7 @@ import { TasksProvider } from './context/TasksContext'
 import { ToastProvider } from './context/ToastContext'
 import TaskDetailPage from './pages/TaskDetailPage'
 import TaskListPage from './pages/TaskListPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 
 function AuthGate({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
@@ -36,22 +37,47 @@ function AuthGate({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
-      <AuthGate>
-        <ToastProvider>
-          <TasksProvider>
-            <div className="app">
-              <ProfileBar />
-              <StorageNotice />
-              <Routes>
-                <Route path="/" element={<TaskListPage />} />
-                <Route path="/task/:id" element={<TaskDetailPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+      <Routes>
+        <Route
+          path="/reset-password"
+          element={
+            <ToastProvider>
+              <ResetPasswordPage />
               <Toaster />
-            </div>
-          </TasksProvider>
-        </ToastProvider>
-      </AuthGate>
+            </ToastProvider>
+          }
+        />
+        <Route
+          path="/auth/confirm"
+          element={
+            <ToastProvider>
+              <ResetPasswordPage />
+              <Toaster />
+            </ToastProvider>
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <AuthGate>
+              <ToastProvider>
+                <TasksProvider>
+                  <div className="app">
+                    <ProfileBar />
+                    <StorageNotice />
+                    <Routes>
+                      <Route path="/" element={<TaskListPage />} />
+                      <Route path="/task/:id" element={<TaskDetailPage />} />
+                      <Route path="*" element={<Navigate to="/" replace />} />
+                    </Routes>
+                    <Toaster />
+                  </div>
+                </TasksProvider>
+              </ToastProvider>
+            </AuthGate>
+          }
+        />
+      </Routes>
     </AuthProvider>
   )
 }

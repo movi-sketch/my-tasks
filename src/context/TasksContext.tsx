@@ -69,11 +69,11 @@ interface TasksContextValue {
   storageIssue: StorageIssue | null
   dismissStorageIssue: () => void
   getTask: (id: string) => Task | undefined
-  addTask: (input: TaskInput) => Task
-  updateTask: (id: string, patch: Partial<TaskInput>) => void
-  toggleTask: (id: string) => ToggleOutcome
-  removeTask: (id: string) => RemovedTask | null
-  restoreTask: (removed: RemovedTask) => void
+  addTask: (input: TaskInput) => Promise<Task>
+  updateTask: (id: string, patch: Partial<TaskInput>) => Promise<void>
+  toggleTask: (id: string) => Promise<ToggleOutcome>
+  removeTask: (id: string) => Promise<RemovedTask | null>
+  restoreTask: (removed: RemovedTask) => Promise<void>
 }
 
 const EMPTY_OUTCOME: ToggleOutcome = { completed: false, xpGained: 0, levelUp: null }
@@ -166,10 +166,17 @@ export function TasksProvider({ children }: { children: ReactNode }) {
 
   const dismissStorageIssue = useCallback(() => setStorageIssue(null), [])
 
-  const reportWriteError = useCallback(() => setStorageIssue('write-failed'), [])
+  const runWrite = useCallback(async <T,>(operation: () => Promise<T>): Promise<T> => {
+    try {
+      return await operation()
+    } catch (cause) {
+      setStorageIssue('write-failed')
+      throw cause
+    }
+  }, [])
 
   const addTask = useCallback(
-    (input: TaskInput): Task => {
+    async (input: TaskInput): Promise<Task> => {
       const task: Task = {
         id: crypto.randomUUID(),
         title: input.title.trim(),
@@ -180,83 +187,123 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         createdAt: new Date().toISOString(),
         completedAt: null,
       }
-      setTasks((prev) => [task, ...prev])
-      if (!isDemo && userId) {
-        insertTask(userId, task).catch(reportWriteError)
+
+      if (isDemo) {
+        setTasks((prev) => [task, ...prev])
+        return task
       }
+      if (!userId) throw new Error('Нет активного пользователя')
+
+      // Успех фиксируется только после ответа Supabase.
+      await runWrite(() => insertTask(userId, task))
+      setTasks((prev) => [task, ...prev])
       return task
     },
-    [isDemo, userId, reportWriteError],
+    [isDemo, userId, runWrite],
   )
 
   const updateTask = useCallback(
-    (id: string, patch: Partial<TaskInput>) => {
-      setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, ...patch } : task)))
-      if (!isDemo && userId) {
-        updateTaskRow(id, patch).catch(reportWriteError)
+    async (id: string, patch: Partial<TaskInput>): Promise<void> => {
+      if (isDemo) {
+        setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, ...patch } : task)))
+        return
       }
+      if (!userId) throw new Error('Нет активного пользователя')
+
+      await runWrite(() => updateTaskRow(id, patch))
+      setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, ...patch } : task)))
     },
-    [isDemo, userId, reportWriteError],
+    [isDemo, userId, runWrite],
   )
 
   const toggleTask = useCallback(
-    (id: string): ToggleOutcome => {
+    async (id: string): Promise<ToggleOutcome> => {
       const task = tasks.find((item) => item.id === id)
       if (!task) return EMPTY_OUTCOME
 
       if (task.done) {
-        setTasks((prev) =>
-          prev.map((item) => (item.id === id ? { ...item, done: false, completedAt: null } : item)),
-        )
-        if (!isDemo && userId) {
-          updateTaskRow(id, { done: false, completedAt: null }).catch(reportWriteError)
+        if (isDemo) {
+          setTasks((prev) =>
+            prev.map((item) =>
+              item.id === id ? { ...item, done: false, completedAt: null } : item,
+            ),
+          )
+        } else {
+          if (!userId) throw new Error('Нет активного пользователя')
+          await runWrite(() => updateTaskRow(id, { done: false, completedAt: null }))
+          setTasks((prev) =>
+            prev.map((item) =>
+              item.id === id ? { ...item, done: false, completedAt: null } : item,
+            ),
+          )
         }
         return { completed: false, xpGained: 0, levelUp: null }
       }
 
       const result = applyCompletion(game, task)
       const completedAt = new Date().toISOString()
-      setTasks((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, done: true, completedAt } : item)),
-      )
-      setGame(result.game)
-      if (!isDemo && userId) {
-        updateTaskRow(id, { done: true, completedAt }).catch(reportWriteError)
-        upsertGamification(userId, result.game).catch(reportWriteError)
+
+      if (isDemo) {
+        setTasks((prev) =>
+          prev.map((item) => (item.id === id ? { ...item, done: true, completedAt } : item)),
+        )
+        setGame(result.game)
+      } else {
+        if (!userId) throw new Error('Нет активного пользователя')
+        await runWrite(() => updateTaskRow(id, { done: true, completedAt }))
+        await runWrite(() => upsertGamification(userId, result.game))
+        setTasks((prev) =>
+          prev.map((item) => (item.id === id ? { ...item, done: true, completedAt } : item)),
+        )
+        setGame(result.game)
       }
 
       return { completed: true, xpGained: result.xpGained, levelUp: result.levelUp }
     },
-    [tasks, game, isDemo, userId, reportWriteError],
+    [tasks, game, isDemo, userId, runWrite],
   )
 
   const removeTask = useCallback(
-    (id: string): RemovedTask | null => {
+    async (id: string): Promise<RemovedTask | null> => {
       const index = tasks.findIndex((task) => task.id === id)
       if (index === -1) return null
       const removed = { task: tasks[index], index }
-      setTasks((prev) => prev.filter((task) => task.id !== id))
-      if (!isDemo && userId) {
-        deleteTaskRow(id).catch(reportWriteError)
+
+      if (isDemo) {
+        setTasks((prev) => prev.filter((task) => task.id !== id))
+        return removed
       }
+      if (!userId) throw new Error('Нет активного пользователя')
+
+      await runWrite(() => deleteTaskRow(id))
+      setTasks((prev) => prev.filter((task) => task.id !== id))
       return removed
     },
-    [tasks, isDemo, userId, reportWriteError],
+    [tasks, isDemo, userId, runWrite],
   )
 
   const restoreTask = useCallback(
-    (removed: RemovedTask) => {
+    async (removed: RemovedTask): Promise<void> => {
+      if (isDemo) {
+        setTasks((prev) => {
+          if (prev.some((task) => task.id === removed.task.id)) return prev
+          const next = [...prev]
+          next.splice(Math.min(removed.index, next.length), 0, removed.task)
+          return next
+        })
+        return
+      }
+      if (!userId) throw new Error('Нет активного пользователя')
+
+      await runWrite(() => insertTask(userId, removed.task))
       setTasks((prev) => {
         if (prev.some((task) => task.id === removed.task.id)) return prev
         const next = [...prev]
         next.splice(Math.min(removed.index, next.length), 0, removed.task)
         return next
       })
-      if (!isDemo && userId) {
-        insertTask(userId, removed.task).catch(reportWriteError)
-      }
     },
-    [isDemo, userId, reportWriteError],
+    [isDemo, userId, runWrite],
   )
 
   const getTask = useCallback((id: string) => tasks.find((task) => task.id === id), [tasks])
