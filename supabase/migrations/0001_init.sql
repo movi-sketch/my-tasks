@@ -85,3 +85,14 @@ for each row execute function public.create_gamification_for_user();
 insert into public.gamification (user_id)
 select id from auth.users
 on conflict (user_id) do nothing;
+
+-- Доступ к таблицам для ролей Supabase. Строки ограничивает RLS:
+-- anon без входа видит только пустой результат, authenticated — свои строки.
+grant usage on schema public to anon, authenticated;
+
+grant select on public.tasks to anon;
+grant select, insert, update, delete on public.tasks to authenticated;
+grant select on public.gamification to anon;
+grant select, insert, update, delete on public.gamification to authenticated;
+
+grant all on public.tasks, public.gamification to service_role;
