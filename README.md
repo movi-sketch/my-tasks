@@ -48,6 +48,19 @@ $node = "$deps\node\bin\node.exe"
 открытым текстом — не вводите настоящий пароль. Реальные аккаунты и задачи в SQLite демо не
 трогает; подробности — [PRD.md](./PRD.md), §19.
 
+## Supabase (ветка feature/supabase)
+
+Ветка подключает облачный Supabase (Auth + Postgres, RLS). `main` продолжает работать на SQLite
+без этих настроек.
+
+1. Скопируйте `.env.example` в `.env.local` и заполните `VITE_SUPABASE_URL` и
+   `VITE_SUPABASE_ANON_KEY` из настроек проекта Supabase.
+2. Примените `supabase/migrations/0001_init.sql` в SQL Editor.
+3. Для локальной демонстрации отключите подтверждение email в настройках Auth.
+4. `service role key` в клиент не добавляйте: он нужен только локальному скрипту миграции.
+
+Демо-режим и `main` не используют Supabase. Подробности — [PRD.md](./PRD.md), §21.
+
 ## Стек и дизайн
 
 - React 19, Vite 8, TypeScript 5.9, Tailwind CSS 4 (`@tailwindcss/vite`).

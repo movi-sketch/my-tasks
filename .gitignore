@@ -33,6 +33,9 @@ pnpm-debug.log*
 homework-my-tasks-*.zip
 PROMPT-*.md
 
+# Supabase CLI
+supabase/.temp/
+
 # Скриншоты: в историю идут только актуальные (v2, v3, итерации, демо)
 screenshots/*
 !screenshots/paper-*.png

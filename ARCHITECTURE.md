@@ -252,3 +252,19 @@ Cookie: `HttpOnly`, `SameSite=Lax`, 30 дней.
 | Геймификация | [gamification.ts](src/gamification.ts) |
 | Демо-вход | [mock.ts](src/mock.ts), [AuthContext.tsx](src/context/AuthContext.tsx), [TasksContext.tsx](src/context/TasksContext.tsx) |
 | UI | [TaskListPage.tsx](src/pages/TaskListPage.tsx), [TaskDetailPage.tsx](src/pages/TaskDetailPage.tsx) |
+
+## 12. Supabase (ветка feature/supabase)
+
+Браузер → Supabase Auth (JWT) → PostgREST/Postgres под RLS. Node API и SQLite в этой ветке
+не участвуют; они остаются в `main` до завершения миграции.
+
+| Часть | Ответственность |
+|---|---|
+| `src/lib/supabase.ts` | клиент из `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` |
+| `src/context/AuthContext.tsx` | Supabase Auth, сессия, вход/выход |
+| `src/context/TasksContext.tsx` | задачи и геймификация через PostgREST |
+| `supabase/migrations/` | таблицы, индексы, RLS, триггер gamification |
+
+Ограничения ветки: нужен интернет; сессия хранится в `localStorage` (согласованное исключение,
+PRD §21.4); service role key используется только локальным скриптом миграции; production-сервер
+и деплой не настраиваются; ветки Supabase (preview branches) не используются.

@@ -9,6 +9,7 @@
 ## Что это
 
 React + Vite + TypeScript SPA + локальный Node API. Аккаунты и данные — в SQLite `data/app.sqlite`; `localStorage` — только импорт/backup. Регистрация по email, один активный профиль.
+В ветке `feature/supabase` аккаунты и данные — в Supabase (Auth + Postgres, RLS), PRD §21.
 Два экрана: список `/` и задача `/task/:id`; добавление — в модальном окне; при старте без сессии — вход/регистрация.
 Есть демо-вход с вымышленными данными (PRD §19): он пишет только в `sessionStorage`, не трогает SQLite и не является защитой данных.
 
@@ -41,12 +42,16 @@ $node = "$deps\node\bin\node.exe"
 - **`nodeLinker: hoisted`** в `pnpm-workspace.yaml`. Песочница не даёт пользоваться junction-ссылками
   на глобальный store: ESM не находит пакеты (`ERR_MODULE_NOT_FOUND`). При смене раскладки
   `node_modules` нужно переустанавливать зависимости с этим параметром.
+- **`pnpm add`/`install` в этой песочнице практически зависает:** pnpm 11 проверяет каждый пакет
+  локфайла через реестр, массовые запросы обрываются, а hoisted-раскладка пересоздаёт весь
+  `node_modules`. Для `@supabase/supabase-js` пакеты добавлены вручную; lockfile корректен.
+  Не переустанавливайте зависимости без необходимости.
 - **`scripts/vite-sandbox.mjs`** — обёртка запуска Vite. На Windows Vite один раз вызывает
   `exec("net use")`, песочница запрещает такой дочерний процесс (`spawn EPERM`), и запуск падает
   до сборки. Обёртка заставляет Vite выбрать встроенную ветку без этого вызова.
   Обёртка не меняет поведение приложения — только способ запуска.
 - **TypeScript 5.9.3**, не 7: у 7-й версии нет платформенного бинарника в этой установке pnpm.
-- **`git` не установлен** — репозиторий не инициализирован.
+- **`git` не в PATH** — установлен вместе с GitHub Desktop; репозиторий инициализирован, ветки `main` и `feature/supabase`.
 - **Headless Chrome** запускается только с `danger-full-access`: песочница блокирует именованные
   каналы, нужные Chrome для внутренних процессов. Проверка сценария делалась через CDP на порту 9222.
 
@@ -55,6 +60,7 @@ $node = "$deps\node\bin\node.exe"
 ```
 index.html            — точка входа, lang="ru"
 components.json       — конфиг shadcn (style new-york, алиасы @/…)
+.env.example          — образец переменных Supabase (без значений)
 dev.ps1               — запуск dev-сервера с путём к node
 scripts/vite-sandbox.mjs — запуск Vite в песочнице
 vite.config.mjs       — React + @tailwindcss/vite, alias @ → src
@@ -71,6 +77,7 @@ src/mock.ts           — демо-вход и демо-данные в sessionS
 src/gamification.ts   — чистая логика XP, уровня, дневного процента и страйка
 src/format.ts         — форматирование дат, определение просрочки
 src/lib/utils.ts      — cn() для классов
+src/lib/supabase.ts   — клиент Supabase из VITE_SUPABASE_*
 src/hooks/use-toast.ts — очередь тостов shadcn
 src/api.ts            — клиент /api (auth, state)
 src/context/AuthContext.tsx — сессия, регистрация, вход, выход
@@ -79,6 +86,7 @@ src/context/ToastContext.tsx — обёртка showToast(text, action) пове
 src/pages/            — TaskListPage, TaskDetailPage
 src/components/       — AuthDialog, ProfileBar, GamificationStrip, Modal, TaskForm, TaskRow, StatusTabs, SortMenu, TrashZone, StorageNotice, EmptyState
 server/api.mjs        — HTTP API, SQLite, scrypt, сессии
+supabase/migrations/  — SQL-схема, RLS и триггер gamification для ветки feature/supabase
 data/app.sqlite       — база аккаунтов, задач и геймификации
 src/components/ui/    — компоненты shadcn: button, input, textarea, label, checkbox, select, tabs, dropdown-menu, dialog, badge, alert, toast, toaster
 screenshots/          — снимки экранов (артефакты проверки)
@@ -88,10 +96,11 @@ screenshots/          — снимки экранов (артефакты про
 
 - UI-компоненты — **shadcn/ui** (на Radix), иконки — **lucide**. Свои компоненты — только там, где нет аналога (плашка задачи, корзина, пустые состояния, каркас страницы).
 - Интерфейс на русском языке.
-- Данные — на локальном сервере в SQLite; `localStorage` только для импорта старых задач и backup. Без внешней сети и сторонних сервисов. Исключение — демо-режим: вымышленные данные в `sessionStorage` (`todo.mock.*`), PRD §19; реальные аккаунты он не затрагивает.
+- Данные — на локальном сервере в SQLite (`main`). Исключение — ветка `feature/supabase`: Supabase (Auth + Postgres, RLS), PRD §21; это единственное согласованное исключение из правила «без внешней сети». Ключи — только в `.env.local`; service role key не попадает в клиент и репозиторий.
+- `localStorage` — импорт старых задач, backup и сессия Supabase (только в ветке `feature/supabase`); демо-режим — `sessionStorage`, PRD §19.
 - Визуальный язык — строго по [DESIGN.md](./DESIGN.md): цвета, типографика, отступы, скругления, запреты.
 - Тесты на этом этапе не пишутся; проверка — сборка и сценарий из PRD (раздел «Результаты проверок»).
-- `git` в системе не установлен — репозиторий не инициализирован.
+- `git` не в PATH (есть в GitHub Desktop) — репозиторий инициализирован, ветки `main` и `feature/supabase`.
 
 ## Перед изменением интерфейса
 
