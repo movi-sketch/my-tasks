@@ -3,7 +3,7 @@ import { startOfWeek } from '../../src/lib/week'
 import { deleteWeeklyNote, login } from './helpers'
 
 const SITE = 'https://movi-sketch.github.io/my-tasks/'
-const EMAIL = process.env.SMOKE_TEST_EMAIL
+const EMAIL = process.env.SMOKE_TEST_EMAIL?.trim()
 const PASSWORD = process.env.SMOKE_TEST_PASSWORD
 const hasCredentials = Boolean(EMAIL && PASSWORD)
 const IS_PREVIEW = process.env.E2E_PREVIEW === '1'

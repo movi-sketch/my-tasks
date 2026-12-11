@@ -55,7 +55,16 @@ export async function login(
   await page.getByLabel('Пароль', { exact: true }).fill(credentials.password)
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
 
-  await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible()
+  try {
+    await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible({ timeout: 15_000 })
+  } catch {
+    const alert = await page.locator('[role="alert"]').first().textContent().catch(() => null)
+    const reason = alert?.trim() ? `: ${alert.trim()}` : ''
+    throw new Error(
+      `Не удалось войти тестовым аккаунтом${reason}. Проверьте SMOKE_TEST_EMAIL/SMOKE_TEST_PASSWORD и что аккаунт существует в Supabase.`,
+    )
+  }
+
   await expect(page.getByText(credentials.email, { exact: true })).toBeVisible()
 }
 
