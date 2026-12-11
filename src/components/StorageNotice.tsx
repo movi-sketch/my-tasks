@@ -11,7 +11,7 @@ const MESSAGES: Record<StorageIssue, string> = {
   partial: 'Часть локальных задач не удалось прочитать — они пропущены, остальные загружены.',
   'write-failed': 'Не удалось сохранить изменения в Supabase. Проверьте соединение.',
   'not-configured':
-    'Supabase не настроен: заполните VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в .env.local.',
+    'Supabase не настроен: заполните VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY в .env.local.',
 }
 
 export function StorageNotice() {

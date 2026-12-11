@@ -56,12 +56,14 @@ $node = "$deps\node\bin\node.exe"
 без этих настроек.
 
 1. Скопируйте `.env.example` в `.env.local` и заполните `VITE_SUPABASE_URL` и
-   `VITE_SUPABASE_ANON_KEY` из настроек проекта Supabase.
+   `VITE_SUPABASE_PUBLISHABLE_KEY` из настроек проекта Supabase. Старый
+   `VITE_SUPABASE_ANON_KEY` тоже поддерживается.
 2. Примените по порядку `supabase/migrations/0001_init.sql` и
    `supabase/migrations/0002_text_ids_and_onboarding.sql` в SQL Editor.
 3. Для локальной демонстрации отключите подтверждение email и установите минимальную длину
    пароля 8 символов в настройках Auth.
-4. `service role key` в клиент не добавляйте: он нужен только локальному скрипту миграции.
+4. `service_role`/secret key, пароль БД и Google Client Secret не добавляйте в `.env.local`,
+   `VITE_*` и Git: для скрипта миграции используйте отдельную переменную окружения.
 
 Демо-режим и `main` не используют Supabase. Подробности — [PRD.md](./PRD.md), §21.
 

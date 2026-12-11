@@ -267,7 +267,7 @@ SQLite в этой ветке не участвуют; они остаются �
 
 | Часть | Ответственность |
 |---|---|
-| `src/lib/supabase.ts` | клиент из `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` |
+| `src/lib/supabase.ts` | клиент из `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` |
 | `src/lib/supabaseData.ts` | выборка и запись задач, геймификации, онбординг |
 | `src/context/AuthContext.tsx` | Supabase Auth, сессия, вход/выход |
 | `src/context/TasksContext.tsx` | задачи и геймификация через PostgREST |

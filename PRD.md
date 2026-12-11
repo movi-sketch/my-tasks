@@ -1346,10 +1346,12 @@ interface Gamification {
 
 ### 21.4. Конфигурация и секреты
 
-- `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` — только в `.env.local` (в `.gitignore`),
-  образец — `.env.example`.
-- Anon key публичен по назначению; защита — RLS. Service role key в клиент не попадает и
-  используется только локальным скриптом миграции через переменную окружения.
+- `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` — только в `.env.local` (в
+  `.gitignore`), образец — `.env.example`; старый `VITE_SUPABASE_ANON_KEY` поддерживается
+  как резервное имя.
+- Publishable key публичен по назначению; защита — RLS. Service role/secret key в клиент не
+  попадает и используется только локальным скриптом миграции через отдельную переменную
+  окружения.
 - `.env.local`, ключи и `supabase/.temp/` в репозиторий не попадают.
 - Сессия Supabase по умолчанию хранится в `localStorage` — это согласованное исключение из
   правила «`localStorage` — только импорт и backup»; исключение действует только в ветке
