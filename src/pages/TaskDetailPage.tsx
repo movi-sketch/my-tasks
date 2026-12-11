@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -39,6 +39,25 @@ export default function TaskDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+
+  // Переход /task/a → /task/b не перемонтирует компонент: сбрасываем форму,
+  // иначе под заголовком B останутся поля задачи A.
+  const taskId = task?.id
+  useEffect(() => {
+    if (!task) return
+    setForm({
+      title: task.title,
+      description: task.description,
+      priority: task.priority,
+      dueDate: task.dueDate ?? '',
+    })
+    setError('')
+    setSaveError('')
+    setConfirmComplete(false)
+    setCompleteError('')
+    setConfirmDelete(false)
+    setDeleteError('')
+  }, [taskId])
 
   if (!task) {
     return (

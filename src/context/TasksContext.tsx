@@ -25,6 +25,7 @@ import {
   updateTaskRow,
   upsertGamification,
 } from '../lib/supabaseData'
+import { requireSupabase } from '../lib/supabase'
 import { createDemoState, readDemoState, writeDemoState } from '../mock'
 import { seedTasks } from '../seed'
 import { type StorageIssue } from '../storage'
@@ -78,6 +79,10 @@ interface TasksContextValue {
 
 const EMPTY_OUTCOME: ToggleOutcome = { completed: false, xpGained: 0, levelUp: null }
 
+function client() {
+  return requireSupabase()
+}
+
 const TasksContext = createContext<TasksContextValue | null>(null)
 
 export function TasksProvider({ children }: { children: ReactNode }) {
@@ -115,13 +120,13 @@ export function TasksProvider({ children }: { children: ReactNode }) {
 
     ;(async () => {
       try {
-        const remote = await fetchState(userId)
+        const remote = await fetchState(client(), userId)
         let nextTasks = remote.tasks
         let nextGame = remote.gamification
 
         if (!nextGame) {
           nextGame = migrateGamification(nextTasks)
-          await upsertGamification(userId, nextGame, false)
+          await upsertGamification(client(), userId, nextGame, false)
         }
 
         if (!remote.onboarded) {
@@ -131,10 +136,10 @@ export function TasksProvider({ children }: { children: ReactNode }) {
             // новый аккаунт начинается с демо-набора в Supabase.
             nextTasks = seedTasks()
             nextGame = migrateGamification(nextTasks)
-            await insertTasks(userId, nextTasks)
-            await upsertGamification(userId, nextGame, false)
+            await insertTasks(client(), userId, nextTasks)
+            await upsertGamification(client(), userId, nextGame, false)
           }
-          await setOnboarded(userId)
+          await setOnboarded(client(), userId)
         }
 
         if (cancelled) return
@@ -195,7 +200,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       if (!userId) throw new Error('Нет активного пользователя')
 
       // Успех фиксируется только после ответа Supabase.
-      await runWrite(() => insertTask(userId, task))
+      await runWrite(() => insertTask(client(), userId, task))
       setTasks((prev) => [task, ...prev])
       return task
     },
@@ -210,7 +215,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       }
       if (!userId) throw new Error('Нет активного пользователя')
 
-      await runWrite(() => updateTaskRow(id, patch))
+      await runWrite(() => updateTaskRow(client(), userId, id, patch))
       setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, ...patch } : task)))
     },
     [isDemo, userId, runWrite],
@@ -230,7 +235,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
           )
         } else {
           if (!userId) throw new Error('Нет активного пользователя')
-          await runWrite(() => updateTaskRow(id, { done: false, completedAt: null }))
+          await runWrite(() => updateTaskRow(client(), userId, id, { done: false, completedAt: null }))
           setTasks((prev) =>
             prev.map((item) =>
               item.id === id ? { ...item, done: false, completedAt: null } : item,
@@ -250,8 +255,19 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         setGame(result.game)
       } else {
         if (!userId) throw new Error('Нет активного пользователя')
-        await runWrite(() => updateTaskRow(id, { done: true, completedAt }))
-        await runWrite(() => upsertGamification(userId, result.game))
+        await runWrite(() => updateTaskRow(client(), userId, id, { done: true, completedAt }))
+        try {
+          await runWrite(() => upsertGamification(client(), userId, result.game))
+        } catch (cause) {
+          // Задача и геймификация пишутся двумя запросами: если XP не сохранился,
+          // откатываем задачу, чтобы не оставлять «выполнено» без награды.
+          try {
+            await updateTaskRow(client(), userId, id, { done: false, completedAt: null })
+          } catch {
+            // Откат не удался: покажем исходную ошибку, состояние обновится после F5.
+          }
+          throw cause
+        }
         setTasks((prev) =>
           prev.map((item) => (item.id === id ? { ...item, done: true, completedAt } : item)),
         )
@@ -275,7 +291,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       }
       if (!userId) throw new Error('Нет активного пользователя')
 
-      await runWrite(() => deleteTaskRow(id))
+      await runWrite(() => deleteTaskRow(client(), userId, id))
       setTasks((prev) => prev.filter((task) => task.id !== id))
       return removed
     },
@@ -295,7 +311,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       }
       if (!userId) throw new Error('Нет активного пользователя')
 
-      await runWrite(() => insertTask(userId, removed.task))
+      await runWrite(() => insertTask(client(), userId, removed.task))
       setTasks((prev) => {
         if (prev.some((task) => task.id === removed.task.id)) return prev
         const next = [...prev]

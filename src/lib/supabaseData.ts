@@ -1,7 +1,6 @@
-import type { PostgrestError } from '@supabase/supabase-js'
+import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import type { Gamification } from '../gamification'
 import type { Priority, Task } from '../types'
-import { requireSupabase } from './supabase'
 
 export interface RemoteState {
   tasks: Task[]
@@ -90,8 +89,7 @@ function patchToRow(patch: TaskPatch) {
   return row
 }
 
-export async function fetchState(userId: string): Promise<RemoteState> {
-  const client = requireSupabase()
+export async function fetchState(client: SupabaseClient, userId: string): Promise<RemoteState> {
   const [tasksResult, gameResult] = await Promise.all([
     client
       .from('tasks')
@@ -119,9 +117,12 @@ export async function fetchState(userId: string): Promise<RemoteState> {
 }
 
 /** Вставляет задачи; повторный вызов с теми же id безопасен. */
-export async function insertTasks(userId: string, tasks: Task[]): Promise<void> {
+export async function insertTasks(
+  client: SupabaseClient,
+  userId: string,
+  tasks: Task[],
+): Promise<void> {
   if (tasks.length === 0) return
-  const client = requireSupabase()
   const { error } = await client
     .from('tasks')
     .upsert(tasks.map((task) => taskToRow(userId, task)), {
@@ -131,30 +132,56 @@ export async function insertTasks(userId: string, tasks: Task[]): Promise<void> 
   if (error) fail(error, 'Не удалось сохранить задачи')
 }
 
-export async function insertTask(userId: string, task: Task): Promise<void> {
-  await insertTasks(userId, [task])
+export async function insertTask(
+  client: SupabaseClient,
+  userId: string,
+  task: Task,
+): Promise<void> {
+  await insertTasks(client, userId, [task])
 }
 
-export async function updateTaskRow(id: string, patch: TaskPatch): Promise<void> {
+/**
+ * Обновляет только свою задачу и проверяет, что строка реально изменилась:
+ * PostgREST отвечает 204 и при 0 строк, из-за чего UI мог показать ложное «сохранено».
+ */
+export async function updateTaskRow(
+  client: SupabaseClient,
+  userId: string,
+  id: string,
+  patch: TaskPatch,
+): Promise<void> {
   const row = patchToRow(patch)
   if (Object.keys(row).length === 0) return
-  const client = requireSupabase()
-  const { error } = await client.from('tasks').update(row).eq('id', id)
+
+  const { data, error } = await client
+    .from('tasks')
+    .update(row)
+    .eq('user_id', userId)
+    .eq('id', id)
+    .select('id')
+
   if (error) fail(error, 'Не удалось обновить задачу')
+  if (!data || data.length === 0) {
+    throw new Error('Задача не найдена: возможно, её удалили в другой вкладке')
+  }
 }
 
-export async function deleteTaskRow(id: string): Promise<void> {
-  const client = requireSupabase()
-  const { error } = await client.from('tasks').delete().eq('id', id)
+/** Удаление идемпотентно: если строки уже нет, это не ошибка. */
+export async function deleteTaskRow(
+  client: SupabaseClient,
+  userId: string,
+  id: string,
+): Promise<void> {
+  const { error } = await client.from('tasks').delete().eq('user_id', userId).eq('id', id)
   if (error) fail(error, 'Не удалось удалить задачу')
 }
 
 export async function upsertGamification(
+  client: SupabaseClient,
   userId: string,
   game: Gamification,
   onboarded?: boolean,
 ): Promise<void> {
-  const client = requireSupabase()
   const row: Record<string, unknown> = {
     user_id: userId,
     xp: game.xp,
@@ -168,8 +195,7 @@ export async function upsertGamification(
   if (error) fail(error, 'Не удалось сохранить геймификацию')
 }
 
-export async function setOnboarded(userId: string): Promise<void> {
-  const client = requireSupabase()
+export async function setOnboarded(client: SupabaseClient, userId: string): Promise<void> {
   const { error } = await client
     .from('gamification')
     .update({ onboarded: true })

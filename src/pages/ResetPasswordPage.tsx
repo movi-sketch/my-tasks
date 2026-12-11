@@ -42,6 +42,20 @@ async function processResetLink(): Promise<void> {
   }
 }
 
+/**
+ * Обрабатывает ссылку один раз. Если ссылка недействительна, кэш сбрасывается,
+ * чтобы повторный заход мог проверить уже новую ссылку без перезагрузки страницы.
+ */
+function getResetLinkPromise(): Promise<void> {
+  if (!resetLinkPromise) {
+    resetLinkPromise = processResetLink().catch((error: unknown) => {
+      resetLinkPromise = null
+      throw error
+    })
+  }
+  return resetLinkPromise
+}
+
 export default function ResetPasswordPage() {
   const { user, loading, updatePassword } = useAuth()
   const { showToast } = useToast()
@@ -56,8 +70,7 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     let cancelled = false
-    resetLinkPromise ??= processResetLink()
-    resetLinkPromise
+    getResetLinkPromise()
       .then(() => {
         if (!cancelled) setChecking(false)
       })

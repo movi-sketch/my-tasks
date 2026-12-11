@@ -2,7 +2,9 @@
 export function mapAuthError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? '')
 
-  if (/invalid login credentials/i.test(message)) return 'Неверный email или пароль'
+  if (/invalid login credentials|invalid email or password/i.test(message)) {
+    return 'Неверный email или пароль'
+  }
   if (/user already registered/i.test(message)) {
     return 'Пользователь с таким email уже зарегистрирован'
   }

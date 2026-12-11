@@ -28,6 +28,9 @@ $node = "$deps\node\bin\node.exe"
 # проверка типов
 & $node "$PWD\node_modules\typescript\bin\tsc" --noEmit
 
+# unit-тесты (без сети и сборки); сами проверяют типы tests/
+& $node "$PWD\scripts\run-unit-tests.mjs"
+
 # сборка (через обёртку, см. ниже)
 & $node "$PWD\scripts\vite-sandbox.mjs" build
 
@@ -67,6 +70,9 @@ components.json       — конфиг shadcn (style new-york, алиасы @/�
 .env.example          — образец переменных Supabase (без значений)
 dev.ps1               — запуск dev-сервера с путём к node
 scripts/vite-sandbox.mjs — запуск Vite в песочнице
+scripts/run-unit-tests.mjs — typecheck тестов + запуск unit-тестов (node:test)
+tests/unit/            — unit-тесты: gamification, format, authErrors, supabaseData
+tsconfig.tests.json    — отдельная проверка типов тестов
 .github/workflows/deploy-pages.yml — сборка и публикация на GitHub Pages (PRD §24)
 vite.config.mjs       — React + @tailwindcss/vite, alias @ → src
 tsconfig.json         — paths "@/*"
@@ -108,7 +114,7 @@ screenshots/          — снимки экранов (артефакты про
 - Данные — на локальном сервере в SQLite (`main`). Исключение — ветка `feature/supabase`: Supabase (Auth + Postgres, RLS), PRD §21; это единственное согласованное исключение из правила «без внешней сети». Ключи — только в `.env.local` (локально) или в GitHub Actions Secrets (публикация демо, PRD §24); service role key не попадает в клиент и репозиторий.
 - `localStorage` — импорт старых задач, backup и сессия Supabase (только в ветке `feature/supabase`); демо-режим — `sessionStorage`, PRD §19.
 - Визуальный язык — строго по [DESIGN.md](./DESIGN.md): цвета, типографика, отступы, скругления, запреты.
-- Тесты на этом этапе не пишутся; проверка — сборка и сценарий из PRD (раздел «Результаты проверок»).
+- Тесты пишутся: unit на чистые функции и data-layer запускаются через `scripts/run-unit-tests.mjs` (node:test, без сети и сборки); Playwright и smoke-тесты — только после публикации и ручной проверки сайта. Тесты не отменяют ручной сценарий из PRD.
 - `git` не в PATH (есть в GitHub Desktop) — репозиторий инициализирован, ветки `main` и `feature/supabase`.
 
 ## Перед изменением интерфейса

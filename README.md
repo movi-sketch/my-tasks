@@ -25,10 +25,24 @@ $node = "$deps\node\bin\node.exe"
 |---|---|
 | `.\dev.ps1` | dev-сервер на `http://127.0.0.1:5173/` |
 | `& $node "$PWD\node_modules\typescript\bin\tsc" --noEmit` | проверка типов |
+| `& $node "$PWD\scripts\run-unit-tests.mjs"` | typecheck тестов + unit-тесты (node:test) |
 | `& $node "$PWD\scripts\vite-sandbox.mjs" build` | production-сборка в `dist/` |
 | `& $node "$PWD\scripts\vite-sandbox.mjs" preview` | предпросмотр сборки |
 
 `pnpm build` / `pnpm typecheck` в этом окружении не работают без `node` в `PATH`: используйте команды выше или `.\dev.ps1`.
+
+## Тесты
+
+Unit-тесты на чистые функции и data-layer: `& $node "$PWD\scripts\run-unit-tests.mjs"`.
+Скрипт сначала проверяет типы тестов (`tsconfig.tests.json`), затем запускает `node:test` —
+без сети, Supabase и сборки (~0,1 с). Покрыты геймификация (XP, уровни, серия, дневной процент),
+форматирование дат и просрочка, перевод ошибок Supabase, проверка обновления/удаления задач
+(фильтр `user_id` и защита от ложного «сохранено»).
+
+Нужен Node 24 (в проекте `v24.21.0`); тесты используют встроенное удаление типов и
+`--test-isolation=none`. Playwright и smoke-тесты появятся после публикации и ручной проверки
+сайта — до этого их в проекте нет.
+
 
 ## Что внутри
 
