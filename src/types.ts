@@ -1,5 +1,10 @@
 export type Priority = 'low' | 'normal' | 'high'
 
+export interface AuthUser {
+  id: string
+  email: string
+}
+
 export interface Task {
   id: string
   title: string

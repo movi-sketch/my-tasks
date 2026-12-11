@@ -2,7 +2,8 @@
 
 Личный трекер задач: регистрация по email, список дел, фильтр по статусу, сортировка, страница
 задачи, геймификация. React + Vite + TypeScript, интерфейс — **shadcn/ui** (Radix) и **Tailwind CSS 4**.
-Данные хранятся на локальном сервере в SQLite (`data/app.sqlite`), без внешнего бэкенда и сети.
+В `main` данные хранятся в SQLite (`data/app.sqlite`); в ветке `feature/supabase` — в Supabase
+(Auth + Postgres, RLS).
 
 ## Быстрый старт
 
@@ -14,17 +15,18 @@ $node = "$deps\node\bin\node.exe"
 & $node "$PSScriptRoot\scripts\vite-sandbox.mjs" dev   # http://127.0.0.1:5173/
 ```
 
-Или проще: `.\dev.ps1` (сам подставит путь к node). Vite-плагин поднимает API на том же порту.
-При первом запуске откроется регистрация; после неё появятся 6 демо-задач.
+Или проще: `.\dev.ps1` (сам подставит путь к node). Для ветки Supabase сначала заполните
+`.env.local` и примените миграции `0001` и `0002` — см. раздел ниже. При первом запуске
+откроется регистрация; после неё появятся 6 демо-задач.
 
 ## Команды
 
 | Команда | Что делает |
 |---|---|
-| `.\dev.ps1` | dev-сервер + API на `http://127.0.0.1:5173/` |
+| `.\dev.ps1` | dev-сервер на `http://127.0.0.1:5173/` |
 | `& $node "$PWD\node_modules\typescript\bin\tsc" --noEmit` | проверка типов |
 | `& $node "$PWD\scripts\vite-sandbox.mjs" build` | production-сборка в `dist/` |
-| `& $node "$PWD\scripts\vite-sandbox.mjs" preview` | предпросмотр сборки (без API) |
+| `& $node "$PWD\scripts\vite-sandbox.mjs" preview` | предпросмотр сборки |
 
 `pnpm build` / `pnpm typecheck` в этом окружении не работают без `node` в `PATH`: используйте команды выше или `.\dev.ps1`.
 
@@ -45,7 +47,7 @@ $node = "$deps\node\bin\node.exe"
 `demo@example.com` / `paper1234`. Демо показывает вход, ошибки, обновление страницы и выход
 без сервера, писем и Google: аккаунты и задачи лежат в `sessionStorage` (`todo.mock.*`), F5 их
 сохраняет, «Выйти» очищает. Это **не защита данных**: пароль проверяется в браузере и хранится
-открытым текстом — не вводите настоящий пароль. Реальные аккаунты и задачи в SQLite демо не
+открытым текстом — не вводите настоящий пароль. Реальные аккаунты и задачи в Supabase демо не
 трогает; подробности — [PRD.md](./PRD.md), §19.
 
 ## Supabase (ветка feature/supabase)
@@ -55,8 +57,10 @@ $node = "$deps\node\bin\node.exe"
 
 1. Скопируйте `.env.example` в `.env.local` и заполните `VITE_SUPABASE_URL` и
    `VITE_SUPABASE_ANON_KEY` из настроек проекта Supabase.
-2. Примените `supabase/migrations/0001_init.sql` в SQL Editor.
-3. Для локальной демонстрации отключите подтверждение email в настройках Auth.
+2. Примените по порядку `supabase/migrations/0001_init.sql` и
+   `supabase/migrations/0002_text_ids_and_onboarding.sql` в SQL Editor.
+3. Для локальной демонстрации отключите подтверждение email и установите минимальную длину
+   пароля 8 символов в настройках Auth.
 4. `service role key` в клиент не добавляйте: он нужен только локальному скрипту миграции.
 
 Демо-режим и `main` не используют Supabase. Подробности — [PRD.md](./PRD.md), §21.
@@ -65,7 +69,8 @@ $node = "$deps\node\bin\node.exe"
 
 - React 19, Vite 8, TypeScript 5.9, Tailwind CSS 4 (`@tailwindcss/vite`).
 - shadcn/ui: кнопки, поля, селект, чекбоксы, вкладки, меню, диалоги, бейдж, алерт, тост.
-- Сервер: Node.js HTTP + `node:sqlite`, пароли — `scrypt`, сессии — httpOnly-cookie.
+- В `main`: Node.js HTTP + `node:sqlite`, пароли — `scrypt`, сессии — httpOnly-cookie. В ветке
+  `feature/supabase`: Supabase Auth и Postgres, доступ по RLS.
 - Шрифты: Cormorant Garamond для заголовков и крупных цифр, Inter для интерфейса — локально через `@fontsource`.
 - Цвета, типографика и запреты — [DESIGN.md](./DESIGN.md); объём и сценарии — [PRD.md](./PRD.md); архитектура — [ARCHITECTURE.md](./ARCHITECTURE.md).
 
@@ -73,6 +78,7 @@ $node = "$deps\node\bin\node.exe"
 
 - `nodeLinker: hoisted` в `pnpm-workspace.yaml` — иначе ESM не находит пакеты через junction-ссылки.
 - `scripts/vite-sandbox.mjs` — обёртка, включающая ветку Vite без вызова `net use`.
-- `data/app.sqlite` — база аккаунтов, задач и геймификации; каталог `data/` в `.gitignore`.
-- API в dev-режиме поднимается Vite-плагином; production-сервер пока не настроен.
+- `data/app.sqlite` — база `main`; каталог `data/` в `.gitignore`. В ветке Supabase файл остаётся
+  резервной копией и в рантайме не используется.
+- В ветке Supabase отдельного API нет: браузер ходит в Supabase напрямую по anon-ключу и RLS.
 - Планы итераций: [PLAN.md](./PLAN.md), [PLAN-02.md](./PLAN-02.md), [PLAN-03.md](./PLAN-03.md), [PLAN-04.md](./PLAN-04.md), [PLAN-05.md](./PLAN-05.md), [PLAN-07.md](./PLAN-07.md), [PLAN-08.md](./PLAN-08.md).

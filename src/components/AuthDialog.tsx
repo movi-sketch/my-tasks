@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ApiError } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { DEMO_EMAIL, DEMO_ENABLED, DEMO_PASSWORD } from '../mock'
 
@@ -69,8 +68,8 @@ export function AuthDialog() {
       setError('Введите корректный email')
       return
     }
-    if (password.length < 8) {
-      setError('Пароль должен быть не короче 8 символов')
+    if (password.length < 8 || password.length > 128) {
+      setError('Пароль должен быть от 8 до 128 символов')
       return
     }
     if (mode === 'register' && password !== confirm) {
@@ -90,7 +89,7 @@ export function AuthDialog() {
         await login(normalizedEmail, password)
       }
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Не удалось связаться с сервером')
+      setError(cause instanceof Error ? cause.message : 'Не удалось связаться с сервером')
     } finally {
       setBusy(false)
     }

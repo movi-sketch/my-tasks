@@ -141,7 +141,8 @@
 | 2026-11-22 | Проверка итерации 6: импорт старой записи, новая запись, сохранение после reload, вкладки, сортировка, выполнение, удаление с отменой, редактирование | готово |
 | 2026-11-22 | Решение по входу: email и пароль, состояния и переходы диалога авторизации (§18); код не менялся | готово |
 | 2026-11-22 | Mock-вход: демо-режим в sessionStorage, фиктивные данные, 401/409, сохранение при F5, выход; реальные данные не затронуты (§19) | готово |
-| 2026-12-11 | Ветка `feature/supabase`: решение и правки PRD/ARCHITECTURE, каркас клиента и SQL-схема для подключения Supabase | в работе |
+| 2026-12-11 | Ветка `feature/supabase`: решение и правки PRD/ARCHITECTURE, каркас клиента и SQL-схема для подключения Supabase | готово |
+| 2026-12-11 | Ветка `feature/supabase`: Supabase Auth, задачи и геймификация через PostgREST, импорт локальных данных, удаление локального API | готово |
 
 ### Журнал решений
 
@@ -177,6 +178,7 @@
 - 2026-11-22: добавлен mock-вход (демо-режим): фиктивные аккаунты и задачи в `sessionStorage`, явный бейдж «Демо», 401/409 на клиенте; реальный вход, SQLite и cookie не меняются. Это имитация поведения, а не защита данных (§19).
 - 2026-12-11: переключатель «Уже есть аккаунт? Войти» / «Нет аккаунта? Зарегистрироваться» в диалоге входа — по умолчанию `text-muted` (бледно-серый), при наведении `foreground` (чёрный), вместо `primary-text`. Отклонение от DESIGN v2 согласовано пользователем; тексты и поведение не менялись.
 - 2026-12-11: в ветке `feature/supabase` согласовано подключение облачного Supabase (Auth + Postgres, RLS) вместо локального SQLite; `main` остаётся локальным. Каркас, ключи и миграция — §21.
+- 2026-12-11: ветка `feature/supabase` реализована: вход и сессия через Supabase Auth, задачи и геймификация через PostgREST под RLS, однократный импорт локальных данных в Supabase, локальный API и `src/api.ts` удалены. Схема — `0001` + `0002` (text-ID задач, `gamification.onboarded`).
 
 ## 10. Результаты проверок (2026-11-10)
 
@@ -1312,8 +1314,7 @@ interface Gamification {
 
 ## 21. Supabase (ветка feature/supabase, 2026-12-11)
 
-Статус: **согласовано 2026-12-11; каркас подключён, перенос авторизации и данных — следующая
-итерация**. Ветка `feature/supabase`; `main` остаётся локальным на SQLite.
+Статус: **реализовано 2026-12-11**. Ветка `feature/supabase`; `main` остаётся локальным на SQLite.
 
 ### 21.1. Решение
 
@@ -1326,11 +1327,12 @@ interface Gamification {
 ### 21.2. Данные
 
 - `auth.users` — аккаунты Supabase.
-- `public.tasks`: `id uuid`, `user_id uuid → auth.users`, `title`, `description`,
+- `public.tasks`: `id text`, `user_id uuid → auth.users`, `title`, `description`,
   `priority low|normal|high`, `due_date date`, `done boolean`, `created_at timestamptz`,
-  `completed_at timestamptz`, `position integer`.
+  `completed_at timestamptz`; первичный ключ `(user_id, id)` — текстовые ID сохраняют
+  демо-задачи `demo-*` и ссылки в `awarded`.
 - `public.gamification`: `user_id uuid pk`, `xp integer`, `awarded jsonb`, `streak integer`,
-  `last_active_date date`.
+  `last_active_date date`, `onboarded boolean` — признак однократного сева/импорта.
 - RLS включён: select/insert/update/delete разрешены только при `auth.uid() = user_id`.
 - Триггер на `auth.users` создаёт строку `gamification` при регистрации.
 

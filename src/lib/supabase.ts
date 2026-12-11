@@ -18,3 +18,9 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
       },
     })
   : null
+
+/** Клиент для мест, где без Supabase приложение работать не может. */
+export function requireSupabase(): SupabaseClient {
+  if (!supabase) throw new Error('Supabase не настроен: заполните .env.local')
+  return supabase
+}

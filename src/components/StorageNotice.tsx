@@ -5,11 +5,13 @@ import type { StorageIssue } from '../storage'
 
 const MESSAGES: Record<StorageIssue, string> = {
   unavailable:
-    'Не удалось загрузить данные с локального сервера. Проверьте, что приложение запущено через .\\dev.ps1.',
+    'Не удалось загрузить данные из Supabase. Проверьте интернет и повторите попытку.',
   corrupted:
     'Локальные задачи не удалось прочитать. Повреждённая копия сохранена в браузере (todo.v1.tasks.broken).',
   partial: 'Часть локальных задач не удалось прочитать — они пропущены, остальные загружены.',
-  'write-failed': 'Не удалось сохранить изменения на сервере. Проверьте соединение.',
+  'write-failed': 'Не удалось сохранить изменения в Supabase. Проверьте соединение.',
+  'not-configured':
+    'Supabase не настроен: заполните VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в .env.local.',
 }
 
 export function StorageNotice() {

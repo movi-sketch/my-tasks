@@ -13,7 +13,7 @@ const PRIORITY_VALUES: Priority[] = ['low', 'normal', 'high']
  * Что пошло не так с хранилищем — показывается пользователю баннером,
  * чтобы данные не пропадали «молча».
  */
-export type StorageIssue = 'unavailable' | 'corrupted' | 'partial' | 'write-failed'
+export type StorageIssue = 'unavailable' | 'corrupted' | 'partial' | 'write-failed' | 'not-configured'
 
 export interface LoadResult {
   tasks: Task[]

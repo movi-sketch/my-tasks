@@ -8,8 +8,8 @@
 
 ## Что это
 
-React + Vite + TypeScript SPA + локальный Node API. Аккаунты и данные — в SQLite `data/app.sqlite`; `localStorage` — только импорт/backup. Регистрация по email, один активный профиль.
-В ветке `feature/supabase` аккаунты и данные — в Supabase (Auth + Postgres, RLS), PRD §21.
+React + Vite + TypeScript SPA. В `main` аккаунты и данные — в SQLite `data/app.sqlite` и локальном Node API; `localStorage` — только импорт/backup. Регистрация по email, один активный профиль.
+В ветке `feature/supabase` аккаунты и данные — в Supabase (Auth + Postgres, RLS), отдельного API нет, PRD §21.
 Два экрана: список `/` и задача `/task/:id`; добавление — в модальном окне; при старте без сессии — вход/регистрация.
 Есть демо-вход с вымышленными данными (PRD §19): он пишет только в `sessionStorage`, не трогает SQLite и не является защитой данных.
 
@@ -78,16 +78,18 @@ src/gamification.ts   — чистая логика XP, уровня, дневн
 src/format.ts         — форматирование дат, определение просрочки
 src/lib/utils.ts      — cn() для классов
 src/lib/supabase.ts   — клиент Supabase из VITE_SUPABASE_*
+src/lib/supabaseData.ts — задачи, геймификация и онбординг через PostgREST
+src/lib/authErrors.ts — перевод ошибок Supabase Auth
+src/lib/errors.ts     — ApiError для демо-режима
 src/hooks/use-toast.ts — очередь тостов shadcn
-src/api.ts            — клиент /api (auth, state)
 src/context/AuthContext.tsx — сессия, регистрация, вход, выход
-src/context/TasksContext.tsx — задачи, геймификация, API-синхронизация, undo
+src/context/TasksContext.tsx — задачи, геймификация, Supabase-синхронизация, undo
 src/context/ToastContext.tsx — обёртка showToast(text, action) поверх shadcn Toast
 src/pages/            — TaskListPage, TaskDetailPage
 src/components/       — AuthDialog, ProfileBar, GamificationStrip, Modal, TaskForm, TaskRow, StatusTabs, SortMenu, TrashZone, StorageNotice, EmptyState
-server/api.mjs        — HTTP API, SQLite, scrypt, сессии
+server/api.mjs        — HTTP API, SQLite, scrypt, сессии (только в main; в ветке удалён)
 supabase/migrations/  — SQL-схема, RLS и триггер gamification для ветки feature/supabase
-data/app.sqlite       — база аккаунтов, задач и геймификации
+data/app.sqlite       — база main; в ветке Supabase — резервная копия
 src/components/ui/    — компоненты shadcn: button, input, textarea, label, checkbox, select, tabs, dropdown-menu, dialog, badge, alert, toast, toaster
 screenshots/          — снимки экранов (артефакты проверки)
 ```

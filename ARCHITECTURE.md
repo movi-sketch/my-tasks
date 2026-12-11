@@ -1,18 +1,18 @@
 # ARCHITECTURE.md — «Мои задачи»
 
-Статус: фактическая реализация v3; схема `Task` уточнена 2026-11-22.  
+Статус: ветка `feature/supabase` — Supabase Auth + Postgres (RLS); `main` — локальный Node API и SQLite.  
 Связанные документы: [PRD.md](./PRD.md), [DESIGN.md](./DESIGN.md), [AGENTS.md](./AGENTS.md), [PLAN-05.md](./PLAN-05.md).
 
 ## 1. Что это
 
-Локальное SPA на React + Vite + TypeScript с небольшим сервером на Node.js.  
-Сервер хранит аккаунты, сессии, задачи и геймификацию в SQLite (`data/app.sqlite`); браузер — только UI и резервные копии импорта.
+SPA на React + Vite + TypeScript. В `main` данные хранит локальный сервер на Node.js и SQLite
+(`data/app.sqlite`); в ветке `feature/supabase` — Supabase Auth и Postgres, отдельного API нет.
 
 Маршруты:
 
 - `/` — список задач, вкладки, сортировка, геймификация;
 - `/task/:id` — страница одной задачи;
-- `/api/auth/*`, `/api/state` — серверный API.
+- `/api/auth/*`, `/api/state` — API `main`; в ветке Supabase не используются.
 
 При отсутствии сессии показывается модалка «Регистрация/Вход».
 
@@ -25,10 +25,12 @@
 | Страницы | список и задача | [TaskListPage.tsx](src/pages/TaskListPage.tsx), [TaskDetailPage.tsx](src/pages/TaskDetailPage.tsx) |
 | Компоненты | геймификация, строки, вкладки, форма, модалки, корзина, auth | [components](src/components) |
 | Авторизация | сессия, регистрация, вход, выход | [AuthContext.tsx](src/context/AuthContext.tsx), [AuthDialog.tsx](src/components/AuthDialog.tsx) |
-| Состояние задач | задачи + геймификация + API-синхронизация | [TasksContext.tsx](src/context/TasksContext.tsx#L75) |
+| Состояние задач | задачи + геймификация + синхронизация | [TasksContext.tsx](src/context/TasksContext.tsx#L75) |
 | Доменная логика | XP, уровень, дневной процент, серия | [gamification.ts](src/gamification.ts) |
-| API-клиент | запросы к `/api` | [api.ts](src/api.ts) |
-| Сервер | HTTP, SQLite, scrypt, сессии | [server/api.mjs](server/api.mjs) |
+| Клиент Supabase | Auth, задачи, геймификация, RLS | [supabase.ts](src/lib/supabase.ts), [supabaseData.ts](src/lib/supabaseData.ts) |
+| Ошибки входа | перевод ошибок Supabase | [authErrors.ts](src/lib/authErrors.ts) |
+| API-клиент `main` | запросы к `/api` | `src/api.ts` — только в `main` |
+| Сервер `main` | HTTP, SQLite, scrypt, сессии | `server/api.mjs` — только в `main` |
 | Импорт старых данных | чтение localStorage и backup | [storage.ts](src/storage.ts) |
 | Демо-вход | фиктивные аккаунты и задачи в sessionStorage | [mock.ts](src/mock.ts) |
 | UI-кит | shadcn/ui, Radix, lucide | [components/ui](src/components/ui) |
@@ -189,7 +191,9 @@ sessionStorage (только демо-режим)
 → RESULT: приложение работает без /api; F5 сохраняет, «Выйти» очищает todo.mock.*
 ```
 
-## 7. Авторизация и API
+## 7. Авторизация и API (main)
+
+Раздел описывает `main`. В ветке `feature/supabase` вход и данные идут через Supabase — §12.
 
 - `POST /api/auth/register` — email + пароль; проверка формата, уникальности, `scrypt`, сессия.
 - `POST /api/auth/login` — проверка пароля, новая сессия.
@@ -202,7 +206,10 @@ sessionStorage (только демо-режим)
 Cookie: `HttpOnly`, `SameSite=Lax`, 30 дней.  
 В dev API поднимается Vite-плагином на том же `127.0.0.1:5173`; для production нужен отдельный сервер.
 
-## 8. Импорт старых данных
+## 8. Импорт старых данных (main)
+
+В ветке Supabase импорт `todo.v1.*` выполняет клиент при первом входе и отправляет данные в
+Supabase, а не в `/api/state`; шаги 1–7 ниже описывают `main`.
 
 1. После входа клиент получает `/api/state`.
 2. Если серверный профиль пуст, читает старые `todo.v1.tasks`/`todo.v1.gamification` без пересева.
@@ -255,16 +262,18 @@ Cookie: `HttpOnly`, `SameSite=Lax`, 30 дней.
 
 ## 12. Supabase (ветка feature/supabase)
 
-Браузер → Supabase Auth (JWT) → PostgREST/Postgres под RLS. Node API и SQLite в этой ветке
-не участвуют; они остаются в `main` до завершения миграции.
+Реализовано 2026-12-11: браузер → Supabase Auth (JWT) → PostgREST/Postgres под RLS. Node API и
+SQLite в этой ветке не участвуют; они остаются в `main` как рабочая версия и резервная копия.
 
 | Часть | Ответственность |
 |---|---|
 | `src/lib/supabase.ts` | клиент из `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` |
+| `src/lib/supabaseData.ts` | выборка и запись задач, геймификации, онбординг |
 | `src/context/AuthContext.tsx` | Supabase Auth, сессия, вход/выход |
 | `src/context/TasksContext.tsx` | задачи и геймификация через PostgREST |
-| `supabase/migrations/` | таблицы, индексы, RLS, триггер gamification |
+| `supabase/migrations/` | таблицы, RLS, триггер gamification, GRANT-права, `0002` — text-ID и `onboarded` |
 
-Ограничения ветки: нужен интернет; сессия хранится в `localStorage` (согласованное исключение,
-PRD §21.4); service role key используется только локальным скриптом миграции; production-сервер
-и деплой не настраиваются; ветки Supabase (preview branches) не используются.
+Задачи и геймификация принадлежат `auth.uid()`; RLS не пускает к чужим строкам. Заказ задач
+идёт по `created_at`, колонка `position` осталась от `main` и в ветке не используется.
+Сессия хранится в `localStorage` (согласованное исключение, PRD §21.4); service role key — только
+у локального скрипта миграции; production-сервер, деплой и ветки Supabase не настраиваются.

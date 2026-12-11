@@ -1,4 +1,4 @@
-import { ApiError } from './api'
+import { ApiError } from './lib/errors'
 import { migrateGamification, normalizeGamification, type Gamification } from './gamification'
 import { seedTasks } from './seed'
 import type { Priority, Task } from './types'

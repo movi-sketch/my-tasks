@@ -7,7 +7,9 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { api, type AuthUser } from '../api'
+import { mapAuthError } from '../lib/authErrors'
+import { ApiError } from '../lib/errors'
+import { supabase } from '../lib/supabase'
 import {
   clearDemo,
   DEMO_ENABLED,
@@ -15,6 +17,7 @@ import {
   demoRegister as mockRegister,
   readDemoSession,
 } from '../mock'
+import type { AuthUser } from '../types'
 
 export type AuthMode = 'real' | 'demo'
 
@@ -34,6 +37,15 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+function client() {
+  if (!supabase) throw new Error('Supabase не настроен: заполните .env.local')
+  return supabase
+}
+
+function toAuthUser(user: { id: string; email?: string | null }): AuthUser {
+  return { id: user.id, email: user.email ?? '' }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [lastEmail, setLastEmail] = useState('')
@@ -42,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<AuthMode>('real')
 
   useEffect(() => {
-    // Демо-сессия этой вкладки важнее серверной проверки: реальную cookie не трогаем.
+    // Демо-сессия этой вкладки важнее Supabase: клиент не вызывается.
     const demoUser = DEMO_ENABLED ? readDemoSession() : null
     if (demoUser) {
       setUser(demoUser)
@@ -51,37 +63,79 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
 
+    if (!supabase) {
+      setError('Supabase не настроен: заполните VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в .env.local')
+      setLoading(false)
+      return
+    }
+
     let cancelled = false
-    api
-      .me()
-      .then((result) => {
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error: sessionError }) => {
         if (cancelled) return
-        setUser(result.user)
-        if (result.user) setLastEmail(result.user.email)
+        if (sessionError) setError(mapAuthError(sessionError))
+        const sessionUser = data.session?.user
+        if (sessionUser) {
+          setUser(toAuthUser(sessionUser))
+          setLastEmail(sessionUser.email ?? '')
+        }
       })
       .catch((cause: unknown) => {
-        if (cancelled) return
-        setError(cause instanceof Error ? cause.message : 'Не удалось связаться с сервером')
+        if (!cancelled) setError(mapAuthError(cause))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (cancelled) return
+      if (session?.user) {
+        setUser(toAuthUser(session.user))
+        setLastEmail(session.user.email ?? '')
+        setMode('real')
+        setError(null)
+        return
+      }
+      if (event === 'SIGNED_OUT') setUser(null)
+    })
+
     return () => {
       cancelled = true
+      subscription.subscription.unsubscribe()
     }
   }, [])
 
   const register = useCallback(async (email: string, password: string) => {
-    const result = await api.register(email, password)
-    setUser(result.user)
-    setLastEmail(result.user.email)
+    const { data, error: signUpError } = await client().auth.signUp({ email, password })
+    if (signUpError) throw new Error(mapAuthError(signUpError))
+
+    // Supabase возвращает пользователя без identities, если email уже занят.
+    if (data.user && data.user.identities && data.user.identities.length === 0) {
+      throw new ApiError('Пользователь с таким email уже зарегистрирован', 409)
+    }
+    if (!data.session?.user) {
+      throw new Error('Подтверждение email включено: подтвердите адрес и войдите')
+    }
+
+    setUser(toAuthUser(data.session.user))
+    setLastEmail(data.session.user.email ?? '')
+    setMode('real')
     setError(null)
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {
-    const result = await api.login(email, password)
-    setUser(result.user)
-    setLastEmail(result.user.email)
+    const { data, error: signInError } = await client().auth.signInWithPassword({
+      email,
+      password,
+    })
+    if (signInError) throw new Error(mapAuthError(signInError))
+    if (!data.session?.user) throw new Error('Не удалось войти: Supabase не вернул сессию')
+
+    setUser(toAuthUser(data.session.user))
+    setLastEmail(data.session.user.email ?? '')
+    setMode('real')
     setError(null)
   }, [])
 
@@ -100,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
+    const currentEmail = user?.email ?? lastEmail
     if (mode === 'demo') {
       clearDemo()
       setUser(null)
@@ -108,11 +163,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     try {
-      await api.logout()
+      if (supabase) await supabase.auth.signOut()
+    } catch {
+      // Локальный выход важнее: серверная сессия истечёт сама.
     } finally {
       setUser(null)
+      setLastEmail(currentEmail)
+      setError(null)
     }
-  }, [mode])
+  }, [mode, user, lastEmail])
 
   const value = useMemo<AuthContextValue>(
     () => ({

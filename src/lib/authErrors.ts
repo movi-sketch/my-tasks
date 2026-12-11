@@ -1,0 +1,26 @@
+/** Переводит типовые ошибки Supabase Auth в тексты PRD §18.8. */
+export function mapAuthError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+
+  if (/invalid login credentials/i.test(message)) return 'Неверный email или пароль'
+  if (/user already registered/i.test(message)) {
+    return 'Пользователь с таким email уже зарегистрирован'
+  }
+  if (/password should be at least/i.test(message)) {
+    return 'Пароль должен быть не короче 8 символов'
+  }
+  if (/email not confirmed/i.test(message)) {
+    return 'Подтвердите email: в Supabase включено подтверждение адреса'
+  }
+  if (/unable to validate email|invalid email/i.test(message)) {
+    return 'Введите корректный email'
+  }
+  if (/rate limit|too many/i.test(message)) {
+    return 'Слишком много попыток. Попробуйте позже'
+  }
+  if (/failed to fetch|network|load failed|fetch/i.test(message)) {
+    return 'Не удалось связаться с сервером'
+  }
+
+  return message || 'Не удалось выполнить запрос'
+}
