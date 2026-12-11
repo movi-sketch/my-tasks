@@ -1511,6 +1511,9 @@ interface Gamification {
 - Ссылки сброса и `redirect_to` строятся от `window.location.origin + BASE_URL`, а не от
   корня домена; ссылка восстановления, пришедшая на корень, уводится на `BASE_URL`-страницу
   сброса вместе с query/hash (в том числе hash-токены, а не только `?code`/`token_hash`).
+- Страница сброса явно вызывает `setSession` для `#access_token`/`#refresh_token`, если
+  auth-js не успел/не смог разобрать hash; при недействительной ссылке показывает ошибку,
+  а не пустой экран.
 - Supabase → Authentication → URL Configuration:
   - **Site URL:** `https://movi-sketch.github.io/my-tasks/` (именно project site с подпапкой,
     не корень `https://movi-sketch.github.io/`).

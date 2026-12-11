@@ -26,6 +26,21 @@ async function processResetLink(): Promise<void> {
   const tokenHash = url.searchParams.get('token_hash')
   const type = url.searchParams.get('type') || hash.get('type')
   const code = url.searchParams.get('code')
+  const accessToken = hash.get('access_token')
+  const refreshToken = hash.get('refresh_token')
+
+  // Supabase может вернуть recovery-токены в hash (#access_token=…). auth-js
+  // обычно разбирает их сам, но при отключённом detectSessionInUrl (например,
+  // после редиректа с корня) делаем это явно, чтобы страница не оставалась пустой.
+  if (accessToken && refreshToken && (type === 'recovery' || !type)) {
+    const { error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    })
+    if (error) throw error
+    window.history.replaceState({}, '', `${import.meta.env.BASE_URL}reset-password`)
+    return
+  }
 
   if (tokenHash && type === 'recovery') {
     const { error } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash })
