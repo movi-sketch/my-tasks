@@ -1498,8 +1498,9 @@ interface Gamification {
 - Репозиторий публичный: на бесплатном плане GitHub Pages работает только для публичных
   репозиториев. В публичный доступ попадают код, PRD, AGENTS и скриншоты.
 - Публикуется только собранный `dist/`; `.env.local`, `data/` и `node_modules` не публикуются.
-- Деплой — GitHub Actions (`.github/workflows/ci.yml`, job `deploy`) после успешных `test` и
-  `e2e` при push в `main`; ручной запуск — `workflow_dispatch`.
+- Деплой — GitHub Actions (`.github/workflows/ci.yml`): после успешных `test` и `e2e` job
+  `build` собирает `dist/` и выгружает Pages-артефакт, затем отдельный job `deploy`
+  публикует его; ручной запуск — `workflow_dispatch`.
 
 ### 24.2. Изменения в приложении
 
@@ -1583,8 +1584,9 @@ interface Gamification {
   Тестовые задачи и заметки удаляются через Supabase REST в `finally`.
 - CI — `.github/workflows/ci.yml`: в pull request — `tsc`, unit и компонентные тесты; при push в
   `main` — те же проверки, затем E2E на собранной версии (`vite preview`, `E2E_PREVIEW=1`) и
-  только после успешных `test`/`e2e` — job `deploy` (GitHub Pages). В E2E и деплое сборка идёт с
-  `VITE_BASE=/my-tasks/`; проверяется `/my-tasks/assets/` в `index.html` и наличие `404.html`.
+  только после успешных `test`/`e2e` — job `build` (артефакт `github-pages`) и отдельный job
+  `deploy` (GitHub Pages). В E2E и деплое сборка идёт с `VITE_BASE=/my-tasks/`; проверяется
+  `/my-tasks/assets/` в `index.html` и наличие `404.html`.
 - Исправлено по результатам разбора: при сбое геймификации задача откатывается в «активную»;
   `updateTaskRow` больше не показывает ложное «сохранено»; форма задачи сбрасывается при смене
   `id`; кэш неудачной ссылки сброса очищается; «invalid email or password» переводится как

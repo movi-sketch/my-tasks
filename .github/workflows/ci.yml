@@ -101,8 +101,11 @@ jobs:
             playwright-report/
           if-no-files-found: ignore
 
-  deploy:
-    name: deploy
+  # Сборка и выгрузка артефакта — отдельным job. Если upload и deploy идут
+  # шагами одного job, deploy-pages иногда ищет артефакт раньше, чем он появился
+  # в API, и падает с «No artifacts named github-pages were found».
+  build:
+    name: build
     needs: [test, e2e]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -110,13 +113,6 @@ jobs:
     permissions:
       contents: read
       pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
 
@@ -148,5 +144,21 @@ jobs:
         with:
           path: dist
 
+  deploy:
+    name: deploy
+    needs: build
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
