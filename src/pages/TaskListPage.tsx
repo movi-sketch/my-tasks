@@ -10,21 +10,8 @@ import { TrashZone } from '../components/TrashZone'
 import { EMPTY_FORM, TaskForm, type TaskFormValues } from '../components/TaskForm'
 import { useTasks, type RemovedTask } from '../context/TasksContext'
 import { useToast } from '../context/ToastContext'
+import { sortTasks } from '../lib/sort'
 import type { Filter, SortMode, Task } from '../types'
-
-/** Срочные — по возрастанию срока; задачи без срока в конце, выполненные — после активных. */
-function byUrgency(a: Task, b: Task): number {
-  if (a.done !== b.done) return a.done ? 1 : -1
-  if (a.dueDate && b.dueDate) {
-    const byDate = a.dueDate.localeCompare(b.dueDate)
-    if (byDate !== 0) return byDate
-  } else if (a.dueDate) {
-    return -1
-  } else if (b.dueDate) {
-    return 1
-  }
-  return b.createdAt.localeCompare(a.createdAt)
-}
 
 const EMPTY_TEXT: Record<Filter, { title: string; hint: string }> = {
   all: { title: 'Задач пока нет', hint: 'Добавьте первую задачу — она появится в этом списке.' },
@@ -69,8 +56,7 @@ export default function TaskListPage() {
         : filter === 'done'
           ? tasks.filter((task) => task.done)
           : tasks
-    const sorted = [...byStatus]
-    sorted.sort(sort === 'urgent' ? byUrgency : (a, b) => b.createdAt.localeCompare(a.createdAt))
+    const sorted = sortTasks(byStatus, sort)
     return sorted
   }, [tasks, filter, sort])
 

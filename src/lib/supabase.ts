@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { recoveryRedirectTarget } from './recovery'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
@@ -15,27 +16,18 @@ const BASE_URL = import.meta.env.BASE_URL
  * до создания клиента и сохраняем query/hash, чтобы страница сброса (с учётом base
  * GitHub Pages) их обработала.
  */
-function recoveryRedirectTarget(): string | null {
-  if (typeof window === 'undefined') return null
+const recoveryRedirect =
+  typeof window === 'undefined'
+    ? null
+    : recoveryRedirectTarget(
+        {
+          pathname: window.location.pathname,
+          search: window.location.search,
+          hash: window.location.hash,
+        },
+        BASE_URL,
+      )
 
-  const resetPath = `${BASE_URL}reset-password`
-  if (window.location.pathname === resetPath) return null
-  if (window.location.pathname === `${BASE_URL}auth/confirm`) return null
-
-  const current = new URL(window.location.href)
-  const hash = new URLSearchParams(current.hash.replace(/^#/, ''))
-  const type = current.searchParams.get('type') || hash.get('type')
-  const hasCode = current.searchParams.has('code')
-  const hasTokenHash = Boolean(current.searchParams.get('token_hash')) && type === 'recovery'
-  const hasError =
-    hash.has('error_description') || current.searchParams.has('error_description')
-
-  if (type !== 'recovery' && !hasCode && !hasTokenHash && !hasError) return null
-
-  return `${resetPath}${current.search}${current.hash}`
-}
-
-const recoveryRedirect = recoveryRedirectTarget()
 if (recoveryRedirect) window.location.replace(recoveryRedirect)
 
 /**

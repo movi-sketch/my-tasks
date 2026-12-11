@@ -5,13 +5,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { createSingleFlight } from '../lib/singleFlight'
 import { supabase } from '../lib/supabase'
 
 const FIELD_LABEL = 'text-[11px] font-medium uppercase tracking-[0.08em] text-text-secondary'
 const FIELD_INPUT = 'h-10 rounded-[6px] border border-transparent bg-surface-muted px-3 text-[15px] text-foreground'
 const ACTION = 'h-10 rounded-[6px] px-3.5 text-[14px]'
-
-let resetLinkPromise: Promise<void> | null = null
 
 async function processResetLink(): Promise<void> {
   if (!supabase) throw new Error('Supabase не настроен: заполните .env.local')
@@ -43,18 +42,10 @@ async function processResetLink(): Promise<void> {
 }
 
 /**
- * Обрабатывает ссылку один раз. Если ссылка недействительна, кэш сбрасывается,
- * чтобы повторный заход мог проверить уже новую ссылку без перезагрузки страницы.
+ * Обрабатывает ссылку один раз. Если ссылка недействительна, single-flight
+ * сбрасывает кэш, и повторный заход проверит уже новую ссылку.
  */
-function getResetLinkPromise(): Promise<void> {
-  if (!resetLinkPromise) {
-    resetLinkPromise = processResetLink().catch((error: unknown) => {
-      resetLinkPromise = null
-      throw error
-    })
-  }
-  return resetLinkPromise
-}
+const getResetLinkPromise = createSingleFlight(processResetLink)
 
 export default function ResetPasswordPage() {
   const { user, loading, updatePassword } = useAuth()

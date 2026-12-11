@@ -71,7 +71,7 @@ components.json       — конфиг shadcn (style new-york, алиасы @/�
 dev.ps1               — запуск dev-сервера с путём к node
 scripts/vite-sandbox.mjs — запуск Vite в песочнице
 scripts/run-unit-tests.mjs — typecheck тестов + запуск unit-тестов (node:test)
-tests/unit/            — unit-тесты: gamification, format, authErrors, supabaseData
+tests/unit/            — unit-тесты: чистые функции, data-layer, демо-режим
 tsconfig.tests.json    — отдельная проверка типов тестов
 .github/workflows/deploy-pages.yml — сборка и публикация на GitHub Pages (PRD §24)
 vite.config.mjs       — React + @tailwindcss/vite, alias @ → src
@@ -90,6 +90,9 @@ src/format.ts         — форматирование дат, определе�
 src/lib/utils.ts      — cn() для классов
 src/lib/supabase.ts   — клиент Supabase из VITE_SUPABASE_*
 src/lib/supabaseData.ts — задачи, геймификация и онбординг через PostgREST
+src/lib/recovery.ts   — редирект ссылки восстановления (чистая функция)
+src/lib/singleFlight.ts — одна операция с повтором после ошибки
+src/lib/sort.ts       — сортировка задач
 src/lib/authErrors.ts — перевод ошибок Supabase Auth
 src/lib/errors.ts     — ApiError для демо-режима
 src/hooks/use-toast.ts — очередь тостов shadcn
