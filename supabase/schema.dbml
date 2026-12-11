@@ -39,5 +39,18 @@ Table public.gamification {
   onboarded boolean [not null]
 }
 
+Table public.weekly_notes {
+  user_id uuid [not null]
+  week_start date [not null, note: 'понедельник недели']
+  content jsonb [not null, note: 'TipTap JSON']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (user_id, week_start) [pk]
+  }
+}
+
 Ref: public.tasks.user_id > auth.users.id
 Ref: public.gamification.user_id - auth.users.id
+Ref: public.weekly_notes.user_id > auth.users.id

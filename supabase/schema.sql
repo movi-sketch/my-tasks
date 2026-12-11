@@ -1,5 +1,5 @@
 -- «Мои задачи» — согласованная схема Supabase (ветка feature/supabase).
--- Снимок применённых миграций 0001 + 0002. Источник истины — supabase/migrations/.
+-- Снимок применённых миграций 0001 + 0002 + 0003. Источник истины — supabase/migrations/.
 --
 -- Для нового проекта: выполнить целиком в SQL Editor.
 -- В текущем проекте уже применено; повторный запуск безопасен, но тип tasks.id
@@ -37,8 +37,20 @@ alter table public.gamification alter column user_id set default auth.uid();
 alter table public.gamification
   add column if not exists onboarded boolean not null default false;
 
+-- Еженедельные заметки: одна строка на пару user_id + week_start (понедельник).
+create table if not exists public.weekly_notes (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  week_start date not null,
+  content jsonb not null default '{"type":"doc","content":[]}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint weekly_notes_pkey primary key (user_id, week_start),
+  constraint weekly_notes_monday check (extract(isodow from week_start) = 1)
+);
+
 alter table public.tasks enable row level security;
 alter table public.gamification enable row level security;
+alter table public.weekly_notes enable row level security;
 
 -- Задачи: владелец читает и меняет только свои строки.
 drop policy if exists tasks_select_own on public.tasks;
@@ -74,6 +86,23 @@ drop policy if exists gamification_delete_own on public.gamification;
 create policy gamification_delete_own on public.gamification
   for delete using (auth.uid() = user_id);
 
+-- Заметки: только владелец.
+drop policy if exists weekly_notes_select_own on public.weekly_notes;
+create policy weekly_notes_select_own on public.weekly_notes
+  for select using (auth.uid() = user_id);
+
+drop policy if exists weekly_notes_insert_own on public.weekly_notes;
+create policy weekly_notes_insert_own on public.weekly_notes
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists weekly_notes_update_own on public.weekly_notes;
+create policy weekly_notes_update_own on public.weekly_notes
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists weekly_notes_delete_own on public.weekly_notes;
+create policy weekly_notes_delete_own on public.weekly_notes
+  for delete using (auth.uid() = user_id);
+
 -- Строка геймификации создаётся при регистрации.
 create or replace function public.create_gamification_for_user()
 returns trigger
@@ -107,7 +136,8 @@ grant select on public.tasks to anon;
 grant select, insert, update, delete on public.tasks to authenticated;
 grant select on public.gamification to anon;
 grant select, insert, update, delete on public.gamification to authenticated;
+grant select, insert, update, delete on public.weekly_notes to authenticated;
 
-grant all on public.tasks, public.gamification to service_role;
+grant all on public.tasks, public.gamification, public.weekly_notes to service_role;
 
 commit;

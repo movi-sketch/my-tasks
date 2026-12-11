@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from '@/components/ui/toaster'
 import { AuthDialog } from './components/AuthDialog'
+import { BottomNav } from './components/BottomNav'
 import { ProfileBar } from './components/ProfileBar'
 import { StorageNotice } from './components/StorageNotice'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -9,6 +10,7 @@ import { TasksProvider } from './context/TasksContext'
 import { ToastProvider } from './context/ToastContext'
 import TaskDetailPage from './pages/TaskDetailPage'
 import TaskListPage from './pages/TaskListPage'
+import WeeklyNotesPage from './pages/WeeklyNotesPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 
 function AuthGate({ children }: { children: ReactNode }) {
@@ -67,9 +69,11 @@ export default function App() {
                     <StorageNotice />
                     <Routes>
                       <Route path="/" element={<TaskListPage />} />
+                      <Route path="/notes" element={<WeeklyNotesPage />} />
                       <Route path="/task/:id" element={<TaskDetailPage />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
+                    <BottomNav />
                     <Toaster />
                   </div>
                 </TasksProvider>

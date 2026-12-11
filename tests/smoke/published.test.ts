@@ -48,4 +48,12 @@ describe('smoke: опубликованный сайт', () => {
     assert.equal(response.status, 404)
     assert.ok(html.includes('id="root"'), '404.html не отдаёт приложение')
   })
+
+  it('прямой заход на /notes отдаёт SPA через 404.html', async () => {
+    const response = await get(`${SITE}notes`)
+    const html = await response.text()
+
+    assert.equal(response.status, 404)
+    assert.ok(html.includes('id="root"'), '404.html не отдаёт приложение')
+  })
 })

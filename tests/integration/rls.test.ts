@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { startOfWeek } from '../../src/lib/week.ts'
 
 interface Credentials {
   email: string
@@ -141,5 +142,55 @@ describe('RLS: изоляция задач между аккаунтами', () 
     })
 
     assert.equal(response.status, 403, 'RLS with check пропустил чужой user_id')
+  })
+})
+
+describe('RLS: еженедельные заметки', () => {
+  it('B не видит и не меняет заметку A', { timeout: 30000 }, async () => {
+    const a = await login(A)
+    const b = await login(B)
+    const week = startOfWeek()
+    const query = `week_start=eq.${week}`
+    const content = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A' }] }] }
+
+    try {
+      const upsert = await request('weekly_notes', {
+        method: 'POST',
+        token: a.token,
+        prefer: 'resolution=merge-duplicates,return=representation',
+        body: { user_id: a.uid, week_start: week, content, updated_at: new Date().toISOString() },
+      })
+      assert.equal(upsert.status, 201, 'A не смог сохранить заметку')
+
+      const bSelect = await request(`weekly_notes?select=week_start&${query}`, { token: b.token })
+      assert.deepEqual(bSelect.data, [], 'B видит заметку A')
+
+      const bPatch = await request(`weekly_notes?${query}`, {
+        method: 'PATCH',
+        token: b.token,
+        body: { content: { type: 'doc', content: [] } },
+      })
+      assert.equal(bPatch.status, 204)
+
+      const aAfter = await request(`weekly_notes?select=content&${query}`, { token: a.token })
+      const rows = aAfter.data as Array<{ content: typeof content }>
+      assert.equal(rows[0]?.content.content?.[0]?.content?.[0]?.text, 'A', 'B изменил заметку A')
+    } finally {
+      await request(`weekly_notes?${query}`, { method: 'DELETE', token: a.token })
+    }
+  })
+
+  it('week_start обязан быть понедельником', { timeout: 30000 }, async () => {
+    const a = await login(A)
+    const tuesday = '2026-12-08'
+
+    const response = await request('weekly_notes', {
+      method: 'POST',
+      token: a.token,
+      prefer: 'return=representation',
+      body: { user_id: a.uid, week_start: tuesday, content: { type: 'doc', content: [] } },
+    })
+
+    assert.equal(response.status, 400, 'check-ограничение пропустило не понедельник')
   })
 })

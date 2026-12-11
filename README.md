@@ -1,9 +1,9 @@
 # Мои задачи
 
 Личный трекер задач: регистрация по email, список дел, фильтр по статусу, сортировка, страница
-задачи, геймификация. React + Vite + TypeScript, интерфейс — **shadcn/ui** (Radix) и **Tailwind CSS 4**.
-В `main` данные хранятся в SQLite (`data/app.sqlite`); в ветке `feature/supabase` — в Supabase
-(Auth + Postgres, RLS).
+задачи, геймификация и заметки за неделю. React + Vite + TypeScript, интерфейс — **shadcn/ui**
+(Radix) и **Tailwind CSS 4**. В `main` данные хранятся в SQLite (`data/app.sqlite`); в ветке
+`feature/supabase` — в Supabase (Auth + Postgres, RLS).
 
 ## Быстрый старт
 
@@ -16,8 +16,15 @@ $node = "$deps\node\bin\node.exe"
 ```
 
 Или проще: `.\dev.ps1` (сам подставит путь к node). Для ветки Supabase сначала заполните
-`.env.local` и примените миграции `0001` и `0002` — см. раздел ниже. При первом запуске
+`.env.local` и примените миграции `0001`, `0002` и `0003` — см. раздел ниже. При первом запуске
 откроется регистрация; после неё появятся 6 демо-задач.
+
+## Заметки за неделю
+
+Внизу — навигация «Задачи» / «Заметки». На `/notes` одна заметка на неделю (понедельник —
+ключ недели): TipTap-редактор, B/I, H1–H3, кегль, четыре цвета текста, пять пастельных
+хайлайтов, автосохранение в Supabase (`weekly_notes`, миграция `0003`). В демо-режиме
+заметки недоступны: они сохраняются в аккаунте.
 
 ## Команды
 
@@ -57,14 +64,16 @@ Unit-тесты на чистые функции и data-layer: `& $node "$PWD\s
 
 Отдельно, с сетью:
 
-- `& $node "$PWD\scripts\run-tests.mjs" tests/smoke` — 4 проверки опубликованного сайта:
-  200 на главной, ассеты под `/my-tasks/`, `404.html` для `/reset-password` и `/task/:id`,
-  в бандле нет `service_role`, но есть URL Supabase;
-- `& $node "$PWD\scripts\run-tests.mjs" tests/integration` — 2 RLS-проверки на реальном
-  Supabase: B не видит/не меняет/не удаляет задачу A, нельзя вставить задачу с чужим `user_id`.
+- `& $node "$PWD\scripts\run-tests.mjs" tests/smoke` — 5 проверок опубликованного сайта:
+  200 на главной, ассеты под `/my-tasks/`, `404.html` для `/reset-password`, `/task/:id` и
+  `/notes`, в бандле нет `service_role`, но есть URL Supabase;
+- `& $node "$PWD\scripts\run-tests.mjs" tests/integration` — 4 RLS-проверки на реальном
+  Supabase: B не видит/не меняет/не удаляет задачу A, нельзя вставить задачу с чужим `user_id`,
+  B не видит/не меняет заметку A, `week_start` обязан быть понедельником.
   Нужны `.env.local` и тестовые аккаунты `qa-a-…` / `qa-b-…`;
-- `& $node "$PWD\node_modules\@playwright\test\cli.js" test` — 5 E2E-сценариев на Chromium:
-  изоляция A/B и F5, удаление с отменой, прямые ссылки, демо-режим, мобильная ширина.
+- `& $node "$PWD\node_modules\@playwright\test\cli.js" test` — 7 E2E-сценариев на Chromium:
+  изоляция A/B и F5, удаление с отменой, прямые ссылки, демо-режим, мобильная ширина,
+  заметки (навигация, форматирование, F5, прошлая неделя).
   Нужны установленный браузер (`playwright install chromium`) и те же тестовые аккаунты;
   в песочнице DSH запуск требует полного доступа, в обычном PowerShell — нет.
 

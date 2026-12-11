@@ -108,3 +108,33 @@ export async function deleteTaskByTitle(
     })
   }
 }
+
+/** Удаляет заметку за неделю (week_start — понедельник) через Supabase REST. */
+export async function deleteWeeklyNote(
+  email: string,
+  password: string,
+  weekStart: string,
+): Promise<void> {
+  const env = loadSupabaseEnv()
+  if (!env) return
+
+  const authResponse = await fetch(`${env.url}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: env.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  if (authResponse.status !== 200) return
+  const session = (await authResponse.json()) as { access_token?: string }
+  if (!session.access_token) return
+
+  await fetch(
+    `${env.url}/rest/v1/weekly_notes?week_start=eq.${encodeURIComponent(weekStart)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        apikey: env.key,
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    },
+  )
+}

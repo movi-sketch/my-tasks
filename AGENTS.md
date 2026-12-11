@@ -11,7 +11,8 @@
 
 React + Vite + TypeScript SPA. В `main` аккаунты и данные — в SQLite `data/app.sqlite` и локальном Node API; `localStorage` — только импорт/backup. Регистрация по email, один активный профиль.
 В ветке `feature/supabase` аккаунты и данные — в Supabase (Auth + Postgres, RLS), отдельного API нет, PRD §21.
-Два экрана: список `/` и задача `/task/:id`; добавление — в модальном окне; при старте без сессии — вход/регистрация.
+Два экрана списка и задачи плюс экран заметок за неделю `/notes`; добавление — в модальном окне;
+при старте без сессии — вход/регистрация. Внизу — навигация «Задачи» / «Заметки».
 Есть демо-вход с вымышленными данными (PRD §19): он пишет только в `sessionStorage`, не трогает SQLite и не является защитой данных.
 
 ## Команды
@@ -98,7 +99,7 @@ pnpm-workspace.yaml   — nodeLinker: hoisted, verifyDepsBeforeRun: false
 src/index.css         — Tailwind 4 + токены темы из DESIGN.md
 src/styles.css        — только собственный каркас (страница, плашка, корзина, пустые состояния, полоса геймификации)
 src/main.tsx          — bootstrap, шрифты Inter + Cormorant Garamond, BrowserRouter
-src/App.tsx           — AuthGate, профиль, маршруты (/ , /task/:id, fallback -> /), Toaster
+src/App.tsx           — AuthGate, профиль, маршруты (/ , /notes, /task/:id, fallback -> /), BottomNav, Toaster
 src/types.ts          — Task (включая completedAt), Priority, Filter, SortMode, подписи приоритетов
 src/seed.ts           — демо-задачи для первого запуска
 src/storage.ts        — импорт старых localStorage-данных и backup; ключи tasks/gamification
@@ -111,16 +112,20 @@ src/lib/supabaseData.ts — задачи, геймификация и онбор
 src/lib/recovery.ts   — редирект ссылки восстановления (чистая функция)
 src/lib/singleFlight.ts — одна операция с повтором после ошибки
 src/lib/sort.ts       — сортировка задач
+src/lib/week.ts       — ключ недели, границы и подпись
+src/lib/weeklyNotes.ts — загрузка/сохранение заметки (JSONB)
+src/lib/noteStyles.ts — фиксированные цвета, хайлайты и кегли заметки
 src/lib/authErrors.ts — перевод ошибок Supabase Auth
 src/lib/errors.ts     — ApiError для демо-режима
 src/hooks/use-toast.ts — очередь тостов shadcn
 src/context/AuthContext.tsx — сессия, регистрация, вход, выход
 src/context/TasksContext.tsx — задачи, геймификация, Supabase-синхронизация, undo
 src/context/ToastContext.tsx — обёртка showToast(text, action) поверх shadcn Toast
-src/pages/            — TaskListPage, TaskDetailPage, ResetPasswordPage
-src/components/       — AuthDialog, ProfileBar, GamificationStrip, Modal, TaskForm, TaskRow, StatusTabs, SortMenu, TrashZone, StorageNotice, EmptyState
+src/pages/            — TaskListPage, TaskDetailPage, WeeklyNotesPage, ResetPasswordPage
+src/components/       — AuthDialog, ProfileBar, BottomNav, GamificationStrip, Modal, TaskForm, TaskRow, StatusTabs, SortMenu, TrashZone, StorageNotice, EmptyState
+src/components/notes/ — NoteEditor (TipTap), NoteToolbar
 server/api.mjs        — HTTP API, SQLite, scrypt, сессии (только в main; в ветке удалён)
-supabase/migrations/  — SQL-схема, RLS и триггер gamification для ветки feature/supabase
+supabase/migrations/  — SQL-схема, RLS, триггер gamification и weekly_notes (0003)
 supabase/schema.sql   — сводный снимок схемы для ревью и нового проекта
 supabase/schema.dbml  — та же схема для визуализации в dbdiagram.io
 data/app.sqlite       — база main; в ветке Supabase — резервная копия

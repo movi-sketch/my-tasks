@@ -14,7 +14,7 @@
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: 40px 20px 96px;
+  padding: 40px 20px 160px;
 }
 
 .page__header {
@@ -456,7 +456,7 @@
 .trash {
   position: fixed;
   left: 20px;
-  bottom: 20px;
+  bottom: 88px;
   z-index: 60;
   display: flex;
   align-items: center;
@@ -565,11 +565,327 @@
   text-underline-offset: 3px;
 }
 
+/* ---------- Нижняя навигация ---------- */
+
+.bottom-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bottom-nav__inner {
+  display: flex;
+  max-width: 720px;
+  height: 64px;
+  margin: 0 auto;
+  padding: 0 8px;
+}
+
+.bottom-nav__link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 16px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.bottom-nav__link:hover {
+  color: var(--foreground);
+}
+
+.bottom-nav__link--active {
+  color: var(--primary-text);
+}
+
+.bottom-nav__link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* ---------- Заметки за неделю ---------- */
+
+.week-switcher {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.week-switcher__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.week-switcher__button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--foreground);
+}
+
+.week-switcher__button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.note-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.note-editor {
+  position: relative;
+}
+
+.note-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.note-toolbar__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
+  border-right: 1px solid var(--border);
+}
+
+.note-toolbar__group:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.note-toolbar__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.note-toolbar__button:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+
+.note-toolbar__button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.note-toolbar__button--active {
+  background: var(--primary-soft);
+  color: var(--ink);
+}
+
+.note-toolbar__size {
+  min-width: 34px;
+  font-variant-numeric: tabular-nums;
+}
+
+.note-toolbar__swatch {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.note-toolbar__swatch--active {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.note-editor__body {
+  position: relative;
+  padding: 24px;
+}
+
+.note-editor__content {
+  min-height: 420px;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  outline: none;
+}
+
+.note-editor__content > * + * {
+  margin-top: 12px;
+}
+
+.note-editor__content p {
+  margin: 0;
+}
+
+.note-editor__content h1 {
+  margin: 24px 0 12px;
+  font-family: var(--font-serif);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.note-editor__content h2 {
+  margin: 20px 0 10px;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.note-editor__content h3 {
+  margin: 18px 0 8px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+
+.note-editor__content ul,
+.note-editor__content ol {
+  margin: 0;
+  padding-left: 24px;
+}
+
+.note-editor__content li + li {
+  margin-top: 4px;
+}
+
+.note-editor__content blockquote {
+  margin: 12px 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.note-editor__content hr {
+  margin: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.note-editor__content strong {
+  font-weight: 600;
+}
+
+.note-editor__content em {
+  font-style: italic;
+}
+
+.note-placeholder {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  left: 24px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 22px;
+  pointer-events: none;
+}
+
+.note-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 20px;
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.note-status__error {
+  color: var(--danger-text);
+}
+
+.note-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.note-retry:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* ---------- Адаптив ---------- */
 
 @media (max-width: 620px) {
   .page {
-    padding: 24px 14px 92px;
+    padding: 24px 14px 152px;
+  }
+
+  .note-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 8px;
+  }
+
+  .note-toolbar__group {
+    flex: 0 0 auto;
+  }
+
+  .note-editor__body {
+    padding: 16px;
+  }
+
+  .note-placeholder {
+    top: 16px;
+    right: 16px;
+    left: 16px;
+  }
+
+  .bottom-nav__link {
+    font-size: 10px;
   }
 
   .profile-bar {
