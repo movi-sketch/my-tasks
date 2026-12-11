@@ -89,10 +89,9 @@ tests/integration/     — RLS-проверки на реальном Supabase (
 tests/smoke/           — проверки опубликованного GitHub Pages (сеть)
 tests/e2e/             — Playwright E2E на Chromium (сеть, тестовые аккаунты)
 vitest.config.ts       — конфиг компонентных тестов
-playwright.config.ts   — конфиг E2E (базовый URL — GitHub Pages)
+playwright.config.ts   — конфиг E2E (GitHub Pages или vite preview в CI)
 tsconfig.tests.json    — отдельная проверка типов тестов
-.github/workflows/deploy-pages.yml — сборка и публикация на GitHub Pages (PRD §24)
-.github/workflows/tests.yml — CI: unit, компонентные и Playwright E2E
+.github/workflows/ci.yml — CI: проверки в PR, E2E и деплой GitHub Pages после них
 vite.config.mjs       — React + @tailwindcss/vite, alias @ → src
 tsconfig.json         — paths "@/*"
 pnpm-workspace.yaml   — nodeLinker: hoisted, verifyDepsBeforeRun: false

@@ -287,4 +287,5 @@ key — только у локального скрипта миграции; pr
 Демо-версия ветки публикуется на GitHub Pages — https://movi-sketch.github.io/my-tasks/
 (PRD §24). Сборка идёт с `VITE_BASE=/my-tasks/`, роутер получает `basename` из `BASE_URL`,
 копия `index.html` в `dist/404.html` отдаёт SPA при прямом заходе, а ссылка сброса строится от
-`window.location.origin + BASE_URL`. Деплой — `.github/workflows/deploy-pages.yml`.
+`window.location.origin + BASE_URL`. Деплой — `.github/workflows/ci.yml` (job `deploy` после
+успешных `test` и `e2e`).

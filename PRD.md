@@ -190,7 +190,7 @@
 - 2026-12-11: smoke опубликованного сайта (4 проверки: 200, ассеты, `404.html`, отсутствие `service_role`) и RLS-интеграция (2 проверки: изоляция A/B и запрет чужого `user_id`).
 - 2026-12-11: компонентные тесты на Vitest + jsdom + Testing Library (18 проверок): `TasksContext`, `TaskListPage`, `TaskDetailPage`, `AuthDialog`; установлены dev-зависимости.
 - 2026-12-11: E2E Playwright на Chromium (5 проверок): изоляция A/B и F5, удаление с отменой, прямые ссылки, демо-режим, мобильная ширина; установлен браузер.
-- 2026-12-11: CI `.github/workflows/tests.yml`: Node 24, unit и компонентные тесты на каждый push/PR, Playwright Chromium и E2E — на push в `main` и вручную.
+- 2026-12-11: CI `.github/workflows/ci.yml`: в PR — tsc/unit/компонентные, в `main` — затем E2E на собранной версии и деплой после успешных проверок.
 - 2026-12-11: по разбору кода исправлены ложное «сохранено» при 0 обновлённых строк, откат задачи при сбое XP, сброс формы при смене `id`, повтор ссылки сброса и перевод «invalid email or password».
 
 ## 10. Результаты проверок (2026-11-10)
@@ -1496,8 +1496,8 @@ interface Gamification {
 - Репозиторий публичный: на бесплатном плане GitHub Pages работает только для публичных
   репозиториев. В публичный доступ попадают код, PRD, AGENTS и скриншоты.
 - Публикуется только собранный `dist/`; `.env.local`, `data/` и `node_modules` не публикуются.
-- Деплой — GitHub Actions (`.github/workflows/deploy-pages.yml`) при push в `main`; ручной
-  запуск — `workflow_dispatch`.
+- Деплой — GitHub Actions (`.github/workflows/ci.yml`, job `deploy`) после успешных `test` и
+  `e2e` при push в `main`; ручной запуск — `workflow_dispatch`.
 
 ### 24.2. Изменения в приложении
 
@@ -1570,10 +1570,10 @@ interface Gamification {
 - E2E Playwright (5 проверок на Chromium, живой сайт): изоляция A/B и F5; удаление с отменой;
   прямые ссылки на неизвестную задачу и `/reset-password`; демо-режим (вход, задача, F5, выход);
   мобильная ширина 375px. Тестовые задачи удаляются через Supabase REST в `finally`.
-- CI — `.github/workflows/tests.yml`: Node 24, `pnpm install --frozen-lockfile`, `tsc --noEmit`,
-  unit (`pnpm test`), компонентные (`pnpm test:component`) и E2E (`pnpm test:e2e`) с установкой
-  Chromium (`playwright install --with-deps chromium`). E2E выполняется на push в `main` и вручную;
-  на pull request — только unit и компонентные, чтобы не трогать данные без секретов.
+- CI — `.github/workflows/ci.yml`: в pull request — `tsc`, unit и компонентные тесты; при push в
+  `main` — те же проверки, затем E2E на собранной версии (`vite preview`, `E2E_PREVIEW=1`) и
+  только после успешных `test`/`e2e` — job `deploy` (GitHub Pages). В E2E и деплое сборка идёт с
+  `VITE_BASE=/my-tasks/`; проверяется `/my-tasks/assets/` в `index.html` и наличие `404.html`.
 - Исправлено по результатам разбора: при сбое геймификации задача откатывается в «активную»;
   `updateTaskRow` больше не показывает ложное «сохранено»; форма задачи сбрасывается при смене
   `id`; кэш неудачной ссылки сброса очищается; «invalid email or password» переводится как

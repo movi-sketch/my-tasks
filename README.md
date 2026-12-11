@@ -68,9 +68,10 @@ Unit-тесты на чистые функции и data-layer: `& $node "$PWD\s
   Нужны установленный браузер (`playwright install chromium`) и те же тестовые аккаунты;
   в песочнице DSH запуск требует полного доступа, в обычном PowerShell — нет.
 
-Эти же проверки идут в CI — `.github/workflows/tests.yml`: Node 24, `pnpm install`,
-`tsc --noEmit`, unit, компонентные и (для push в `main` / ручного запуска) Playwright Chromium.
-На pull request E2E не запускается, чтобы не трогать боевые данные без секретов.
+В CI — `.github/workflows/ci.yml`: в pull request выполняются `tsc`, unit и компонентные тесты;
+при push в `main` — те же проверки, затем E2E на свежесобранной версии (`vite preview`), и только
+после успешных `test` и `e2e` запускается деплой GitHub Pages. Ручной запуск — Actions → CI →
+Run workflow.
 
 
 ## Что внутри
@@ -125,8 +126,8 @@ Unit-тесты на чистые функции и data-layer: `& $node "$PWD\s
 2. В Settings → Secrets and variables → Actions добавьте `VITE_SUPABASE_URL` и
    `VITE_SUPABASE_PUBLISHABLE_KEY`. Publishable key публичен по назначению, защита — RLS;
    service role key в CI не добавляется.
-3. Push в `main` запускает `.github/workflows/deploy-pages.yml`; ручной запуск — Actions →
-   «Deploy to GitHub Pages» → Run workflow.
+3. Push в `main` запускает `.github/workflows/ci.yml`: job `test` → `e2e` → `deploy`.
+   Ручной запуск — Actions → CI → Run workflow.
 4. В Supabase → Authentication → URL Configuration добавьте Redirect URLs
    `https://movi-sketch.github.io/my-tasks/reset-password` и
    `https://movi-sketch.github.io/my-tasks/auth/confirm`. Site URL для разработки можно

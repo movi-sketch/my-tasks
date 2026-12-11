@@ -1,0 +1,152 @@
+name: CI
+
+# Проверки в pull request и выпуск в GitHub Pages после успешных проверок.
+#
+# Публикация: https://movi-sketch.github.io/my-tasks/ (GitHub Pages, project site).
+# Сборка: dist/ с base=/my-tasks/, ассеты — /my-tasks/assets/…, SPA-фолбэк — dist/404.html.
+# Секреты (только имена): VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec tsc --noEmit
+
+      - name: Unit-тесты и typecheck тестов
+        run: pnpm test
+
+      - name: Компонентные тесты (Vitest + jsdom)
+        run: pnpm test:component
+
+  e2e:
+    name: e2e
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Сборка под GitHub Pages
+        run: pnpm exec vite build
+        env:
+          VITE_BASE: /my-tasks/
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Проверка путей сборки
+        run: |
+          grep -q '/my-tasks/assets/' dist/index.html
+          test -f dist/404.html
+
+      - name: .env.local для очистки E2E-данных
+        run: |
+          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_PUBLISHABLE_KEY=%s\n' \
+            "${{ secrets.VITE_SUPABASE_URL }}" \
+            "${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}" > .env.local
+
+      - name: Установка Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: E2E против собранной версии
+        run: pnpm test:e2e
+        env:
+          VITE_BASE: /my-tasks/
+          E2E_PREVIEW: '1'
+
+      - name: Артефакты Playwright при падении
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+
+  deploy:
+    name: deploy
+    needs: [test, e2e]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Сборка под GitHub Pages
+        run: pnpm exec vite build
+        env:
+          VITE_BASE: /my-tasks/
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Проверка путей сборки
+        run: |
+          grep -q '/my-tasks/assets/' dist/index.html
+          test -f dist/404.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
