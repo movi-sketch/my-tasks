@@ -41,3 +41,7 @@ screenshots/*
 !screenshots/paper-*.png
 !screenshots/auth-*.png
 !screenshots/iter*.png
+# Playwright
+test-results/
+playwright-report/
+blob-report/

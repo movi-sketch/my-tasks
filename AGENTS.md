@@ -38,6 +38,9 @@ $node = "$deps\node\bin\node.exe"
 # компонентные тесты (Vitest + jsdom) в песочнице
 & $node "$PWD\scripts\vitest-sandbox.mjs" run
 
+# E2E (Chromium, опубликованный сайт); в песочнице нужен danger-full-access
+& $node "$PWD\node_modules\@playwright\test\cli.js" test
+
 # сборка (через обёртку, см. ниже)
 & $node "$PWD\scripts\vite-sandbox.mjs" build
 
@@ -84,7 +87,9 @@ tests/unit/            — unit-тесты: чистые функции, data-la
 tests/component/       — компонентные тесты (Vitest + jsdom + Testing Library)
 tests/integration/     — RLS-проверки на реальном Supabase (сеть, .env.local)
 tests/smoke/           — проверки опубликованного GitHub Pages (сеть)
+tests/e2e/             — Playwright E2E на Chromium (сеть, тестовые аккаунты)
 vitest.config.ts       — конфиг компонентных тестов
+playwright.config.ts   — конфиг E2E (базовый URL — GitHub Pages)
 tsconfig.tests.json    — отдельная проверка типов тестов
 .github/workflows/deploy-pages.yml — сборка и публикация на GitHub Pages (PRD §24)
 vite.config.mjs       — React + @tailwindcss/vite, alias @ → src
@@ -130,7 +135,7 @@ screenshots/          — снимки экранов (артефакты про
 - Данные — на локальном сервере в SQLite (`main`). Исключение — ветка `feature/supabase`: Supabase (Auth + Postgres, RLS), PRD §21; это единственное согласованное исключение из правила «без внешней сети». Ключи — только в `.env.local` (локально) или в GitHub Actions Secrets (публикация демо, PRD §24); service role key не попадает в клиент и репозиторий.
 - `localStorage` — импорт старых задач, backup и сессия Supabase (только в ветке `feature/supabase`); демо-режим — `sessionStorage`, PRD §19.
 - Визуальный язык — строго по [DESIGN.md](./DESIGN.md): цвета, типографика, отступы, скругления, запреты.
-- Тесты пишутся: unit на чистые функции и data-layer — `scripts/run-unit-tests.mjs` (node:test, без сети); компонентные — Vitest + jsdom (`scripts/vitest-sandbox.mjs` в песочнице); smoke опубликованного сайта и RLS-интеграция — отдельными командами (сеть, `.env.local`); Playwright — после установки браузера. Тесты не отменяют ручной сценарий из PRD.
+- Тесты пишутся: unit на чистые функции и data-layer — `scripts/run-unit-tests.mjs` (node:test, без сети); компонентные — Vitest + jsdom (`scripts/vitest-sandbox.mjs` в песочнице); smoke опубликованного сайта, RLS-интеграция и Playwright E2E — отдельными командами (сеть, `.env.local`, тестовые аккаунты). Тесты не отменяют ручной сценарий из PRD.
 - `git` не в PATH (есть в GitHub Desktop) — репозиторий инициализирован, ветки `main` и `feature/supabase`.
 
 ## Перед изменением интерфейса

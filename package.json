@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/run-unit-tests.mjs",
     "test:component": "vitest run --config vitest.config.ts",
+    "test:e2e": "playwright test",
     "test:integration": "node scripts/run-tests.mjs tests/integration",
     "test:smoke": "node scripts/run-tests.mjs tests/smoke"
   },
@@ -27,6 +28,7 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

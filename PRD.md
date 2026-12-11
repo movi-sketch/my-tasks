@@ -145,7 +145,7 @@
 | 2026-12-11 | Ветка `feature/supabase`: Supabase Auth, задачи и геймификация через PostgREST, импорт локальных данных, удаление локального API | готово |
 | 2026-12-11 | Регистрация и восстановление пароля через Supabase Auth: письмо со ссылкой, страница `/reset-password` | готово |
 | 2026-12-11 | Публикация демо на GitHub Pages: `base` `/my-tasks/`, SPA fallback, Redirect URLs; согласовано пользователем | готово |
-| 2026-12-11 | Тесты: unit 116, компонентные 18, smoke 4, RLS 2; typecheck тестов и исправления по разбору кода | готово |
+| 2026-12-11 | Тесты: unit 116, компонентные 18, smoke 4, RLS 2, E2E 5; typecheck тестов и исправления по разбору кода | готово |
 
 ### Журнал решений
 
@@ -188,6 +188,7 @@
 - 2026-12-11: вторая порция unit — data-layer (`fetchState`, insert/upsert/onboarded), демо-режим, редирект восстановления, single-flight ссылки сброса, сортировка; всего 116 проверок.
 - 2026-12-11: smoke опубликованного сайта (4 проверки: 200, ассеты, `404.html`, отсутствие `service_role`) и RLS-интеграция (2 проверки: изоляция A/B и запрет чужого `user_id`).
 - 2026-12-11: компонентные тесты на Vitest + jsdom + Testing Library (18 проверок): `TasksContext`, `TaskListPage`, `TaskDetailPage`, `AuthDialog`; установлены dev-зависимости.
+- 2026-12-11: E2E Playwright на Chromium (5 проверок): изоляция A/B и F5, удаление с отменой, прямые ссылки, демо-режим, мобильная ширина; установлен браузер.
 - 2026-12-11: по разбору кода исправлены ложное «сохранено» при 0 обновлённых строк, откат задачи при сбое XP, сброс формы при смене `id`, повтор ссылки сброса и перевод «invalid email or password».
 
 ## 10. Результаты проверок (2026-11-10)
@@ -1540,13 +1541,14 @@ interface Gamification {
 
 ## 25. Тесты (2026-12-11)
 
-Статус: **реализованы unit, компонентные, smoke и RLS-проверки**. Тесты не отменяют ручной сценарий и проверку сайта.
+Статус: **реализованы unit, компонентные, smoke, RLS и E2E-проверки**. Тесты не отменяют ручной сценарий и проверку сайта.
 
 - Unit — встроенный `node:test` (Node 24): `scripts/run-unit-tests.mjs` сначала проверяет типы
   (`tsc -p tsconfig.tests.json`), затем запускает тесты с `--test-isolation=none` и
   `TZ=Europe/Moscow`. Компонентные — Vitest + jsdom + Testing Library
   (`vitest.config.ts`, в песочнице `scripts/vitest-sandbox.mjs`). Smoke и RLS —
-  `scripts/run-tests.mjs` с каталогом (`tests/smoke`, `tests/integration`), им нужны сеть и `.env.local`.
+  `scripts/run-tests.mjs` с каталогом (`tests/smoke`, `tests/integration`). E2E — Playwright
+  на Chromium (`playwright.config.ts`, базовый URL — GitHub Pages).
 - Покрыто (116 unit-проверок): геймификация (`levelInfo`, `pointsFor`, `applyCompletion`,
   `migrateGamification`, `normalizeGamification`, `computeDailyProgress`, `displayStreak`,
   `formatStreakDays`, `dateKeyOffset`, `localDateKey`), даты (`formatDate`,
@@ -1563,11 +1565,14 @@ interface Gamification {
   Supabase и без `service_role`, `404.html` отдаёт SPA для `/reset-password` и `/task/:id`.
 - RLS-интеграция (2 проверки на реальном Supabase): B не видит, не меняет и не удаляет задачу A;
   вставка с чужим `user_id` отклоняется (403).
+- E2E Playwright (5 проверок на Chromium, живой сайт): изоляция A/B и F5; удаление с отменой;
+  прямые ссылки на неизвестную задачу и `/reset-password`; демо-режим (вход, задача, F5, выход);
+  мобильная ширина 375px. Тестовые задачи удаляются через Supabase REST в `finally`.
 - Исправлено по результатам разбора: при сбое геймификации задача откатывается в «активную»;
   `updateTaskRow` больше не показывает ложное «сохранено»; форма задачи сбрасывается при смене
   `id`; кэш неудачной ссылки сброса очищается; «invalid email or password» переводится как
   «Неверный email или пароль».
-- Дальше: Playwright E2E (вход A/B, F5, прямые ссылки, удаление с отменой, мобильный вид) —
-  после установки браузера.
+- Дальше: подключить наборы к CI (Node 24, `pnpm test`, браузер Playwright) и оставить ручными
+  только письмо сброса, визуальную проверку и настройки Supabase.
 - Ограничение: `@types/node` в установке нет, node:test-тесты типизируются через минимальный
   `tests/node-shims.d.ts`. При появлении пакета шим удаляется.
