@@ -45,7 +45,7 @@ test('маршрут /notes доступен без сессии', async ({ page
   })
 
   await test.step('проверить экран входа', async () => {
-    await expect(page.getByText('Мои задачи').first()).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Aweek' })).toBeVisible()
     await expect(page.getByLabel('Email')).toBeVisible()
     await expect(page.getByLabel('Пароль', { exact: true })).toBeVisible()
   })

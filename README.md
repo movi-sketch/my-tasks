@@ -1,9 +1,11 @@
-# Мои задачи
+# Aweek
 
-Личный трекер задач: регистрация по email, список дел, фильтр по статусу, сортировка, страница
-задачи, геймификация и заметки за неделю. React + Vite + TypeScript, интерфейс — **shadcn/ui**
-(Radix) и **Tailwind CSS 4**. В `main` данные хранятся в SQLite (`data/app.sqlite`); в ветке
-`feature/supabase` — в Supabase (Auth + Postgres, RLS).
+Aweek — личный трекер задач и заметок за неделю: регистрация по email, список дел, фильтр по
+статусу, сортировка, страница задачи, геймификация и заметки. React + Vite + TypeScript,
+интерфейс — **shadcn/ui** (Radix) и **Tailwind CSS 4**. Логотип Aweek — в шапке приложения и
+на экране входа; «Мои задачи» — заголовок списка.
+В `main` данные хранятся в SQLite (`data/app.sqlite`); в ветке `feature/supabase` — в Supabase
+(Auth + Postgres, RLS).
 
 ## Быстрый старт
 

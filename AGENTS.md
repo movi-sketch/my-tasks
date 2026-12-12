@@ -1,4 +1,4 @@
-# Инструкции проекта: «Мои задачи»
+# Инструкции проекта: Aweek («Мои задачи»)
 
 Локальное демо-приложение — личный трекер задач. Работаем **локально**. С 2026-12-11 демо-версия
 ветки `feature/supabase` публикуется на GitHub Pages (PRD §24); `main` по-прежнему не публикуется.
@@ -9,7 +9,9 @@
 
 ## Что это
 
-React + Vite + TypeScript SPA. В `main` аккаунты и данные — в SQLite `data/app.sqlite` и локальном Node API; `localStorage` — только импорт/backup. Регистрация по email, один активный профиль.
+Aweek — React + Vite + TypeScript SPA: личный трекер задач и заметок за неделю. В `main`
+аккаунты и данные — в SQLite `data/app.sqlite` и локальном Node API; `localStorage` — только
+импорт/backup.
 В ветке `feature/supabase` аккаунты и данные — в Supabase (Auth + Postgres, RLS), отдельного API нет, PRD §21.
 Два экрана списка и задачи плюс экран заметок за неделю `/notes`; добавление — в модальном окне;
 при старте без сессии — вход/регистрация. Внизу — навигация «Задачи» / «Заметки».
@@ -122,10 +124,10 @@ src/context/AuthContext.tsx — сессия, регистрация, вход, 
 src/context/TasksContext.tsx — задачи, геймификация, Supabase-синхронизация, undo
 src/context/ToastContext.tsx — обёртка showToast(text, action) поверх shadcn Toast
 src/pages/            — TaskListPage, TaskDetailPage, WeeklyNotesPage, ResetPasswordPage
-src/components/       — AuthDialog, ProfileBar, BottomNav, GamificationStrip, Modal, TaskForm, TaskRow, StatusTabs, SortMenu, TrashZone, StorageNotice, EmptyState
+src/components/       — AuthDialog, ProfileBar, BrandLogo, BottomNav, GamificationStrip, Modal, TaskForm, TaskRow, StatusTabs, SortMenu, TrashZone, StorageNotice, EmptyState
 src/components/notes/ — NoteEditor (TipTap), NoteToolbar
 server/api.mjs        — HTTP API, SQLite, scrypt, сессии (только в main; в ветке удалён)
-supabase/migrations/  — SQL-схема, RLS, триггер gamification и weekly_notes (0003)
+supabase/migrations/  — SQL-схема, RLS, триггер gamification, weekly_notes (0003), права (0004)
 supabase/schema.sql   — сводный снимок схемы для ревью и нового проекта
 supabase/schema.dbml  — та же схема для визуализации в dbdiagram.io
 data/app.sqlite       — база main; в ветке Supabase — резервная копия

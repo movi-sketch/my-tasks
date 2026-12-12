@@ -14,7 +14,7 @@ describe('smoke: опубликованный сайт', () => {
     const html = await response.text()
 
     assert.equal(response.status, 200)
-    assert.ok(html.includes('Мои задачи'), 'в HTML нет заголовка')
+    assert.ok(html.includes('Aweek'), 'в HTML нет бренда Aweek')
     assert.ok(html.includes('id="root"'), 'в HTML нет корневого элемента')
     assert.ok(html.includes('/my-tasks/assets/'), 'ассеты не под /my-tasks/')
     assert.ok(html.includes('Content-Security-Policy'), 'в HTML нет CSP')

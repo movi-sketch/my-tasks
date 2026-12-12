@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from '@/components/ui/toaster'
 import { AuthDialog } from './components/AuthDialog'
 import { BottomNav } from './components/BottomNav'
+import { BrandLogo } from './components/BrandLogo'
 import { ProfileBar } from './components/ProfileBar'
 import { StorageNotice } from './components/StorageNotice'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -19,6 +20,7 @@ function AuthGate({ children }: { children: ReactNode }) {
   if (loading) {
     return (
       <div className="auth-shell">
+        <BrandLogo size="lg" />
         <p className="page__subtitle">Загрузка…</p>
       </div>
     )
@@ -27,7 +29,6 @@ function AuthGate({ children }: { children: ReactNode }) {
   if (!user) {
     return (
       <div className="auth-shell">
-        <p className="auth-brand">Мои задачи</p>
         <AuthDialog />
       </div>
     )

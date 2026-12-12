@@ -417,7 +417,7 @@ logout он очищается; XSS-тест (в тестовом окружен
 
 - `tsc --noEmit` — 0;
 - unit — 136/136;
-- component — 28/28;
+- component — 30/30;
 - RLS — **5/5**, включая anon-тест;
 - E2E по опубликованному сайту — 8 passed, 3 smoke skipped без `SMOKE_TEST_*`;
 - smoke опубликованного сайта — 5/5;

@@ -10,6 +10,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '../context/AuthContext'
+import { BrandLogo } from './BrandLogo'
 import { DEMO_EMAIL, DEMO_ENABLED, DEMO_PASSWORD } from '../mock'
 
 type Mode = 'register' | 'login' | 'reset'
@@ -132,7 +133,7 @@ export function AuthDialog() {
       : demoMode
         ? 'Имитация входа: данные вымышлены и живут только в этой вкладке.'
         : mode === 'register'
-          ? 'Создайте локальный аккаунт, чтобы задачи сохранялись на сервере.'
+          ? 'Создайте аккаунт, чтобы задачи сохранялись на сервере.'
           : 'Войдите, чтобы вернуться к своим задачам.'
 
   return (
@@ -141,6 +142,8 @@ export function AuthDialog() {
         showCloseButton={false}
         className="gap-4 rounded-[14px] border-border bg-surface p-6 text-foreground shadow-[0_24px_48px_rgba(20,18,16,0.18)] sm:max-w-[420px]"
       >
+        <BrandLogo />
+
         <DialogHeader>
           <DialogTitle className="font-serif text-[30px] leading-[34px] font-medium tracking-[-0.01em]">
             {title}
