@@ -124,8 +124,9 @@ Run workflow.
 без этих настроек.
 
 1. Скопируйте `.env.example` в `.env.local` и заполните `VITE_SUPABASE_URL` и
-   `VITE_SUPABASE_PUBLISHABLE_KEY` из настроек проекта Supabase. Старый
-   `VITE_SUPABASE_ANON_KEY` тоже поддерживается.
+   `VITE_SUPABASE_PUBLISHABLE_KEY` из настроек проекта Supabase. В URL — только origin
+   `https://<ref>.supabase.co`, без `/rest/v1/` и `/auth/v1/`; приложение нормализует
+   случайно добавленный путь. Старый `VITE_SUPABASE_ANON_KEY` тоже поддерживается.
 2. Примените по порядку `supabase/migrations/0001_init.sql`,
    `0002_text_ids_and_onboarding.sql` и `0003_weekly_notes.sql` в SQL Editor.
    Сводный снимок схемы — `supabase/schema.sql`; для dbdiagram.io — `supabase/schema.dbml`.

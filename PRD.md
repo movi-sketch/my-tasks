@@ -1570,7 +1570,7 @@ interface Gamification {
 ## 25. Тесты (2026-12-11)
 
 Статус: **реализованы unit, компонентные, smoke, RLS, E2E и Playwright-smoke проверки** — всего
-179 проверок (131 unit + 28 компонентных + 5 HTTP-smoke + 4 RLS + 7 E2E + 4 Playwright-smoke).
+184 проверки (136 unit + 28 компонентных + 5 HTTP-smoke + 4 RLS + 7 E2E + 4 Playwright-smoke).
 Тесты не отменяют ручной сценарий и проверку сайта.
 
 - Unit — встроенный `node:test` (Node 24): `scripts/run-unit-tests.mjs` сначала проверяет типы
@@ -1579,15 +1579,15 @@ interface Gamification {
   (`vitest.config.ts`, в песочнице `scripts/vitest-sandbox.mjs`). Smoke и RLS —
   `scripts/run-tests.mjs` с каталогом (`tests/smoke`, `tests/integration`). E2E — Playwright
   на Chromium (`playwright.config.ts`, базовый URL — GitHub Pages).
-- Покрыто (131 unit-проверка): геймификация (`levelInfo`, `pointsFor`, `applyCompletion`,
+- Покрыто (136 unit-проверок): геймификация (`levelInfo`, `pointsFor`, `applyCompletion`,
   `migrateGamification`, `normalizeGamification`, `computeDailyProgress`, `displayStreak`,
   `formatStreakDays`, `dateKeyOffset`, `localDateKey`), даты (`formatDate`,
   `formatIsoDateLocal`, `isOverdue`, `todayIso`), `mapAuthError`, data-layer (`fetchState`,
   `insertTasks`, `upsertGamification`, `updateTaskRow`/`deleteTaskRow`, `setOnboarded`),
   демо-режим (`sessionStorage`, 401/409, очистка, изоляция от `todo.v1.*`), редирект ссылки
   восстановления, single-flight ссылки сброса, сортировка задач, недели (`startOfWeek`,
-  `addWeeks`, `weekEnd`, `weekLabel`) и data-layer заметок (`fetchWeeklyNote`,
-  `saveWeeklyNote`).
+  `addWeeks`, `weekEnd`, `weekLabel`), нормализация `VITE_SUPABASE_URL` (origin без
+  `/rest/v1`) и data-layer заметок (`fetchWeeklyNote`, `saveWeeklyNote`).
 - Компонентные (28 проверок): `TasksContext` — сохранение после ответа сервера, откат задачи
   при сбое XP, онбординг ровно один раз, ошибка записи; `TaskListPage` — счётчики, фильтр,
   пустое состояние, валидация названия, защита от двойной отправки; `TaskDetailPage` —
