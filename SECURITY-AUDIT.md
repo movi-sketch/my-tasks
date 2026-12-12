@@ -19,8 +19,8 @@
 
 | ID | Приоритет | Область | Кратко | Статус |
 |---|---|---|---|---|
-| F-01 | **P1** | Адреса возврата | Site URL/Redirect URLs нужно сверить вручную; wildcard недопустим | требует проверки |
-| F-02 | **P1** | GitHub | Защита `main` и environment `github-pages` не проверяема из репозитория | настроить вручную |
+| F-01 | **P1** | Адреса возврата | Site URL/Redirect URLs сверены; вход и сброс работают | проверено |
+| F-02 | **P1** | GitHub | Защита `main` настроена: PR + `CI / test`, approvals off; bypass опционален | проверено по настройкам |
 | F-03 | **P1** | История Git | Старый публичный коммит `7f25157` доступен по SHA | закрыто: SHA отдаёт 404 |
 | F-04 | **P2** | Вход | Подтверждение email выключено, регистрация открыта | включено (`mailer_autoconfirm=false`) |
 | F-05 | **P2** | Заголовки | Нет CSP, Referrer-Policy и защиты от встраивания | CSP/referrer добавлены; frame — ограничение Pages |
@@ -28,7 +28,7 @@
 | F-07 | **P2** | Приватность | Нет удаления аккаунта и экспорта данных | отложено пользователем |
 | F-08 | **P2** | Тестовые данные | Пароли QA-аккаунтов лежат в публичном репозитории | перенесены в env/Secrets |
 | F-09 | **P2** | Данные | Нет ограничений размера `description` и JSON заметки | заметка без лимита (решение); description не менялся |
-| F-10 | **P3** | RLS | Лишние `select`-гранты роли `anon` на tasks/gamification | миграция 0004 добавлена; применить в Supabase |
+| F-10 | **P3** | RLS | Лишние `select`-гранты роли `anon` на tasks/gamification | миграция 0004 применена; RLS 5/5 |
 | F-11 | **P3** | Вход | Регистрация позволяет проверять существование email | нейтральный ответ добавлен |
 | F-12 | **P3** | Демо | Пароли демо-режима хранятся открыто в sessionStorage | не менялось, задокументировано |
 | F-13 | **P3** | Сброс пароля | При ошибке токены остаются в адресной строке | URL очищается и при ошибке |
@@ -408,25 +408,22 @@ logout он очищается; XSS-тест (в тестовом окружен
 
 ### Ручные шаги, которые ещё нужны
 
-1. **Применить `0004_revoke_anon_select.sql`** в Supabase SQL Editor.
-2. Supabase → Authentication → URL Configuration: финально сверить Site URL/Redirect URLs.
-3. Supabase → Auth → Password policy/rate limits; проверить SMTP и доставку писем.
-4. GitHub → Branches: правило `main` уже настроено (PR + `CI / test`); при желании включить
-   «Do not allow bypassing».
-5. GitHub → Environments → `github-pages`: ветка `main`, при необходимости reviewers.
-6. Секреты уже добавлены; после пересоздания репозитория их нужно перенести заново.
+1. Supabase → Auth → Password policy/rate limits; проверить SMTP и доставку писем.
+2. GitHub → Environments → `github-pages`: ветка `main`, при необходимости reviewers.
+3. При желании включить «Do not allow bypassing» в правиле `main`.
+4. Секреты уже добавлены; после пересоздания репозитория их нужно перенести заново.
 
 ### Проверки после изменений
 
 - `tsc --noEmit` — 0;
 - unit — 136/136;
 - component — 28/28;
-- RLS — 5/5 после применения `0004` (4 текущих + anon);
+- RLS — **5/5**, включая anon-тест;
 - E2E по опубликованному сайту — 8 passed, 3 smoke skipped без `SMOKE_TEST_*`;
 - smoke опубликованного сайта — 5/5;
 - E2E на preview с CSP — 7/7;
 - production build с CSP — 0;
-- CI run `a7f86fc`: success, smoke job success.
+- CI run `7cb8b16`: success, smoke job success.
 
 ### Остаточные риски
 
