@@ -1,22 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
-export const A = {
-  email: 'qa-a-1797006847883@example.com',
-  password: 'TestPass123!',
-}
-
-export const B = {
-  email: 'qa-b-1797006847883@example.com',
-  password: 'TestPass123!',
-}
-
-interface SupabaseEnv {
-  url: string
-  key: string
-}
-
-function loadSupabaseEnv(): SupabaseEnv | null {
+function readLocalEnv(): Record<string, string> {
   try {
     const text = readFileSync(new URL('../../.env.local', import.meta.url), 'utf8')
     const values: Record<string, string> = {}
@@ -25,12 +10,34 @@ function loadSupabaseEnv(): SupabaseEnv | null {
       const index = line.indexOf('=')
       values[line.slice(0, index).trim()] = line.slice(index + 1).trim()
     }
-    const url = values.VITE_SUPABASE_URL
-    const key = values.VITE_SUPABASE_PUBLISHABLE_KEY || values.VITE_SUPABASE_ANON_KEY
-    return url && key ? { url, key } : null
+    return values
   } catch {
-    return null
+    return {}
   }
+}
+
+const localEnv = readLocalEnv()
+
+function testAccount(emailKey: string, passwordKey: string) {
+  return {
+    email: process.env[emailKey] ?? localEnv[emailKey] ?? '',
+    password: process.env[passwordKey] ?? localEnv[passwordKey] ?? '',
+  }
+}
+
+// QA-аккаунты для E2E/RLS. Значения берутся из env или .env.local, не из кода.
+export const A = testAccount('E2E_TEST_EMAIL_A', 'E2E_TEST_PASSWORD_A')
+export const B = testAccount('E2E_TEST_EMAIL_B', 'E2E_TEST_PASSWORD_B')
+
+interface SupabaseEnv {
+  url: string
+  key: string
+}
+
+function loadSupabaseEnv(): SupabaseEnv | null {
+  const url = localEnv.VITE_SUPABASE_URL
+  const key = localEnv.VITE_SUPABASE_PUBLISHABLE_KEY || localEnv.VITE_SUPABASE_ANON_KEY
+  return url && key ? { url, key } : null
 }
 
 /** Вход через UI. Если уже вошли — сначала выходит. */
@@ -61,7 +68,7 @@ export async function login(
     const alert = await page.locator('[role="alert"]').first().textContent().catch(() => null)
     const reason = alert?.trim() ? `: ${alert.trim()}` : ''
     throw new Error(
-      `Не удалось войти тестовым аккаунтом${reason}. Проверьте SMOKE_TEST_EMAIL/SMOKE_TEST_PASSWORD и что аккаунт существует в Supabase.`,
+      `Не удалось войти тестовым аккаунтом${reason}. Проверьте тестовый аккаунт и его пароль в Supabase.`,
     )
   }
 

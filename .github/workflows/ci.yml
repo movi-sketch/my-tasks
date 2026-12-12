@@ -75,6 +75,7 @@ jobs:
         run: |
           grep -q '/my-tasks/assets/' dist/index.html
           test -f dist/404.html
+          grep -q 'Content-Security-Policy' dist/index.html
 
       - name: .env.local для очистки E2E-данных
         run: |
@@ -86,10 +87,20 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: E2E против собранной версии
-        run: pnpm test:e2e
+        run: |
+          if [ -z "$E2E_TEST_EMAIL_A" ] || [ -z "$E2E_TEST_PASSWORD_A" ] || \
+             [ -z "$E2E_TEST_EMAIL_B" ] || [ -z "$E2E_TEST_PASSWORD_B" ]; then
+            echo "::error::Добавьте E2E_TEST_EMAIL_A/PASSWORD_A и E2E_TEST_EMAIL_B/PASSWORD_B в Actions Secrets"
+            exit 1
+          fi
+          pnpm test:e2e
         env:
           VITE_BASE: /my-tasks/
           E2E_PREVIEW: '1'
+          E2E_TEST_EMAIL_A: ${{ secrets.E2E_TEST_EMAIL_A }}
+          E2E_TEST_PASSWORD_A: ${{ secrets.E2E_TEST_PASSWORD_A }}
+          E2E_TEST_EMAIL_B: ${{ secrets.E2E_TEST_EMAIL_B }}
+          E2E_TEST_PASSWORD_B: ${{ secrets.E2E_TEST_PASSWORD_B }}
 
       - name: Артефакты Playwright при падении
         if: failure()
@@ -137,6 +148,7 @@ jobs:
         run: |
           grep -q '/my-tasks/assets/' dist/index.html
           test -f dist/404.html
+          grep -q 'Content-Security-Policy' dist/index.html
 
       - uses: actions/configure-pages@v5
 

@@ -148,6 +148,7 @@
 | 2026-12-11 | Тесты: unit 116, компонентные 18, smoke 4, RLS 2, E2E 5; typecheck тестов и исправления по разбору кода | готово |
 | 2026-12-11 | CI: unit, компонентные и Playwright E2E в GitHub Actions | готово |
 | 2026-12-11 | Заметки за неделю: `/notes`, нижняя навигация, TipTap, миграция 0003 | готово; проверено на Pages |
+| 2026-12-12 | Безопасность: CSP/referrer, QA-секреты, код подтверждения email | код готов; настройки Supabase/GitHub вручную |
 
 ### Журнал решений
 
@@ -192,6 +193,7 @@
 - 2026-12-11: компонентные тесты на Vitest + jsdom + Testing Library (18 проверок): `TasksContext`, `TaskListPage`, `TaskDetailPage`, `AuthDialog`; установлены dev-зависимости.
 - 2026-12-11: E2E Playwright на Chromium (5 проверок): изоляция A/B и F5, удаление с отменой, прямые ссылки, демо-режим, мобильная ширина; установлен браузер.
 - 2026-12-11: CI `.github/workflows/ci.yml`: в PR — tsc/unit/компонентные, в `main` — затем E2E на собранной версии и деплой после успешных проверок.
+- 2026-12-12: безопасность: QA-пароли в env/Secrets, CSP и Referrer-Policy в production-сборке, поддержка `emailRedirectTo` для подтверждения email; ручные настройки Supabase/GitHub — в `SECURITY-AUDIT.md`.
 - 2026-12-11: заметки за неделю: экран `/notes`, нижняя навигация, TipTap 3.35.2, автосохранение, миграция `0003_weekly_notes.sql`; DESIGN 2.1.
 - 2026-12-11: по разбору кода исправлены ложное «сохранено» при 0 обновлённых строк, откат задачи при сбое XP, сброс формы при смене `id`, повтор ссылки сброса и перевод «invalid email or password».
 
@@ -1508,6 +1510,9 @@ interface Gamification {
   из `import.meta.env.BASE_URL`.
 - `404.html` — копия `index.html` (SPA fallback): Pages не переписывает `/task/:id` и
   `/reset-password` на `index.html`.
+- Production-сборка добавляет meta CSP (`script-src 'self'`, `connect-src` к Supabase,
+  `style-src 'unsafe-inline'` для TipTap) и Referrer-Policy; CI проверяет CSP в
+  `dist/index.html`. `frame-ancestors` через meta не работает — ограничение GitHub Pages.
 - Ссылки сброса и `redirect_to` строятся от `window.location.origin + BASE_URL`, а не от
   корня домена; ссылка восстановления, пришедшая на корень, уводится на `BASE_URL`-страницу
   сброса вместе с query/hash (в том числе hash-токены, а не только `?code`/`token_hash`).
@@ -1592,14 +1597,16 @@ interface Gamification {
   и placeholder; `WeeklyNotesPage` — загрузка, переключение недели и автосохранение.
 - Smoke опубликованного сайта (5 проверок): главная 200 и HTML приложения, JS-бандл с URL
   Supabase и без `service_role`, `404.html` отдаёт SPA для `/reset-password`, `/task/:id` и
-  `/notes`.
+  `/notes`, в HTML есть CSP и Referrer-Policy meta.
 - RLS-интеграция (4 проверки на реальном Supabase): B не видит, не меняет и не удаляет задачу A;
   вставка с чужим `user_id` отклоняется (403); B не видит и не меняет заметку A; `week_start`
   обязан быть понедельником.
 - E2E Playwright (7 проверок на Chromium, живой сайт): изоляция A/B и F5; удаление с отменой;
   прямые ссылки на неизвестную задачу и `/reset-password`; демо-режим (вход, задача, F5, выход);
   мобильная ширина 375px; заметки — навигация, форматирование, F5 и переход к прошлой неделе.
-  Тестовые задачи и заметки удаляются через Supabase REST в `finally`.
+  QA-логины берутся из `E2E_TEST_EMAIL_A/PASSWORD_A`/`E2E_TEST_EMAIL_B/PASSWORD_B` (локально
+  `.env.local`, в CI — repository secrets); тестовые задачи и заметки удаляются через Supabase
+  REST в `finally`.
 - Playwright-smoke опубликованного `/notes` (`tests/e2e/smoke-notes.spec.ts`, 4 проверки):
   маршрут без сессии, вход + B/хайлайт + автосохранение + F5, стрелки недель, мобильная ширина.
   Аккаунт берётся только из `SMOKE_TEST_EMAIL` / `SMOKE_TEST_PASSWORD`; без них
@@ -1611,7 +1618,8 @@ interface Gamification {
   `deploy` (GitHub Pages) и после него job `smoke` по `deploy.outputs.page_url`. В E2E и
   деплое сборка идёт с `VITE_BASE=/my-tasks/`; проверяется `/my-tasks/assets/` в `index.html`
   и наличие `404.html`. `smoke` получает `SMOKE_TEST_EMAIL`/`SMOKE_TEST_PASSWORD` только
-  на шаге теста; это repository secrets, отдельное environment не нужно.
+  на шаге теста; E2E получает `E2E_TEST_*` из repository secrets; отдельное environment
+  smoke не нужно.
 - Исправлено по результатам разбора: при сбое геймификации задача откатывается в «активную»;
   `updateTaskRow` больше не показывает ложное «сохранено»; форма задачи сбрасывается при смене
   `id`; кэш неудачной ссылки сброса очищается; «invalid email or password» переводится как

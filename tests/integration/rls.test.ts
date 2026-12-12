@@ -13,10 +13,7 @@ interface Session {
   uid: string
 }
 
-const A: Credentials = { email: 'qa-a-1797006847883@example.com', password: 'TestPass123!' }
-const B: Credentials = { email: 'qa-b-1797006847883@example.com', password: 'TestPass123!' }
-
-function readEnv(): { url: string; key: string } {
+function readLocalEnv(): Record<string, string> {
   const text = readFileSync(new URL('../../.env.local', import.meta.url), 'utf8')
   const values: Record<string, string> = {}
   for (const line of text.split(/\r?\n/)) {
@@ -24,9 +21,24 @@ function readEnv(): { url: string; key: string } {
     const index = line.indexOf('=')
     values[line.slice(0, index).trim()] = line.slice(index + 1).trim()
   }
+  return values
+}
 
-  const url = values.VITE_SUPABASE_URL
-  const key = values.VITE_SUPABASE_PUBLISHABLE_KEY || values.VITE_SUPABASE_ANON_KEY
+const localEnv = readLocalEnv()
+
+function testAccount(emailKey: string, passwordKey: string): Credentials {
+  return {
+    email: process.env[emailKey] ?? localEnv[emailKey] ?? '',
+    password: process.env[passwordKey] ?? localEnv[passwordKey] ?? '',
+  }
+}
+
+const A = testAccount('E2E_TEST_EMAIL_A', 'E2E_TEST_PASSWORD_A')
+const B = testAccount('E2E_TEST_EMAIL_B', 'E2E_TEST_PASSWORD_B')
+
+function readEnv(): { url: string; key: string } {
+  const url = localEnv.VITE_SUPABASE_URL
+  const key = localEnv.VITE_SUPABASE_PUBLISHABLE_KEY || localEnv.VITE_SUPABASE_ANON_KEY
   if (!url || !key) throw new Error('В .env.local нет VITE_SUPABASE_URL и publishable key')
   return { url, key }
 }

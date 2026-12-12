@@ -70,12 +70,13 @@ Unit-тесты на чистые функции и data-layer: `& $node "$PWD\s
 - `& $node "$PWD\scripts\run-tests.mjs" tests/integration` — 4 RLS-проверки на реальном
   Supabase: B не видит/не меняет/не удаляет задачу A, нельзя вставить задачу с чужим `user_id`,
   B не видит/не меняет заметку A, `week_start` обязан быть понедельником.
-  Нужны `.env.local` и тестовые аккаунты `qa-a-…` / `qa-b-…`;
+  Нужны `.env.local` и `E2E_TEST_EMAIL_A/PASSWORD_A`, `E2E_TEST_EMAIL_B/PASSWORD_B`;
 - `& $node "$PWD\node_modules\@playwright\test\cli.js" test` — 7 E2E-сценариев на Chromium:
   изоляция A/B и F5, удаление с отменой, прямые ссылки, демо-режим, мобильная ширина,
   заметки (навигация, форматирование, F5, прошлая неделя).
-  Нужны установленный браузер (`playwright install chromium`) и те же тестовые аккаунты;
-  в песочнице DSH запуск требует полного доступа, в обычном PowerShell — нет.
+  Нужны установленный браузер (`playwright install chromium`) и те же `E2E_TEST_*`;
+  в CI — из GitHub Actions Secrets, локально — из `.env.local`. В песочнице DSH запуск
+  требует полного доступа, в обычном PowerShell — нет.
 - `& $node "$PWD\node_modules\@playwright\test\cli.js" test tests/e2e/smoke-notes.spec.ts --reporter=list`
   — smoke заметок на опубликованном сайте. Нужны `SMOKE_TEST_EMAIL` и `SMOKE_TEST_PASSWORD`
   отдельного аккаунта; без них авторизованные проверки пропускаются. `SMOKE_BASE_URL`
@@ -83,6 +84,9 @@ Unit-тесты на чистые функции и data-layer: `& $node "$PWD\s
   не коммитятся. В CI эти два секрета добавляются вручную в
   Settings → Secrets and variables → Actions (repository secrets); environment для smoke
   не нужен, deploy использует `github-pages`.
+- В production-сборке `vite.config.mjs` добавляет meta CSP и Referrer-Policy; CI проверяет
+  наличие CSP в `dist/index.html`. `frame-ancestors` через meta не работает — это ограничение
+  GitHub Pages, для полной защиты от встраивания нужен прокси/другой хостинг.
 
 В CI — `.github/workflows/ci.yml`: в pull request выполняются `tsc`, unit и компонентные тесты;
 при push в `main` — те же проверки, затем E2E на свежесобранной версии (`vite preview`), сборка
@@ -122,13 +126,18 @@ Run workflow.
 1. Скопируйте `.env.example` в `.env.local` и заполните `VITE_SUPABASE_URL` и
    `VITE_SUPABASE_PUBLISHABLE_KEY` из настроек проекта Supabase. Старый
    `VITE_SUPABASE_ANON_KEY` тоже поддерживается.
-2. Примените по порядку `supabase/migrations/0001_init.sql` и
-   `supabase/migrations/0002_text_ids_and_onboarding.sql` в SQL Editor.
+2. Примените по порядку `supabase/migrations/0001_init.sql`,
+   `0002_text_ids_and_onboarding.sql` и `0003_weekly_notes.sql` в SQL Editor.
    Сводный снимок схемы — `supabase/schema.sql`; для dbdiagram.io — `supabase/schema.dbml`.
-3. Для локальной демонстрации отключите подтверждение email и установите минимальную длину
-   пароля 8 символов в настройках Auth.
+3. Для широкого доступа включите **Authentication → Providers → Email → Confirm email**;
+   приложение возвращает подтверждение на `BASE_URL`. Для локальной демонстрации можно
+   оставить подтверждение выключенным. Минимальная длина пароля — 8–12 символов.
 4. `service_role`/secret key, пароль БД и Google Client Secret не добавляйте в `.env.local`,
    `VITE_*` и Git: для скрипта миграции используйте отдельную переменную окружения.
+
+Для E2E/RLS добавьте в `.env.local` (или в GitHub Actions Secrets) `E2E_TEST_EMAIL_A`,
+`E2E_TEST_PASSWORD_A`, `E2E_TEST_EMAIL_B`, `E2E_TEST_PASSWORD_B`; для smoke — `SMOKE_TEST_EMAIL`
+и `SMOKE_TEST_PASSWORD`. Значения не коммитятся.
 
 Демо-режим и `main` не используют Supabase. Подробности — [PRD.md](./PRD.md), §21.
 
@@ -143,10 +152,12 @@ Run workflow.
 2. В Settings → Secrets and variables → Actions добавьте `VITE_SUPABASE_URL` и
    `VITE_SUPABASE_PUBLISHABLE_KEY`. Publishable key публичен по назначению, защита — RLS;
    service role key в CI не добавляется.
-3. Push в `main` запускает `.github/workflows/ci.yml`: `test` → `e2e` → `build` → `deploy` →
-   `smoke`. Ручной запуск — Actions → CI → Run workflow. Для `smoke` нужны repository secrets
-   `SMOKE_TEST_EMAIL` и `SMOKE_TEST_PASSWORD`; отдельное environment ему не требуется.
-4. В Supabase → Authentication → URL Configuration задайте Site URL
+3. Туда же добавьте `E2E_TEST_EMAIL_A`/`E2E_TEST_PASSWORD_A` и
+   `E2E_TEST_EMAIL_B`/`E2E_TEST_PASSWORD_B` для E2E/RLS, а также `SMOKE_TEST_EMAIL`/
+   `SMOKE_TEST_PASSWORD` для smoke. Это repository secrets; environment для smoke не нужен.
+4. Push в `main` запускает `.github/workflows/ci.yml`: `test` → `e2e` → `build` → `deploy` →
+   `smoke`. Ручной запуск — Actions → CI → Run workflow.
+5. В Supabase → Authentication → URL Configuration задайте Site URL
    `https://movi-sketch.github.io/my-tasks/` и Redirect URLs:
    `https://movi-sketch.github.io/my-tasks/`,
    `https://movi-sketch.github.io/my-tasks/reset-password`,
@@ -155,6 +166,9 @@ Run workflow.
    `http://127.0.0.1:5173/auth/confirm`.
    Google-вход в проекте не используется — Google Cloud OAuth-клиент не нужен. Проверьте
    шаблон письма восстановления (`{{ .ConfirmationURL }}`) и ссылку из нового письма.
+6. Для широкого доступа включите **Authentication → Providers → Email → Confirm email**;
+   для локальной демонстрации можно оставить выключенным. Защита `main` и пересоздание
+   репозитория для старого SHA описаны в [SECURITY-AUDIT.md](./SECURITY-AUDIT.md).
 
 Сборка для Pages идёт с `VITE_BASE=/my-tasks/`: Vite ставит префикс путям ассетов, роутер
 получает `basename`, а копия `index.html` в `dist/404.html` отдаёт приложение при прямом
@@ -163,8 +177,9 @@ Run workflow.
 
 ## Регистрация и сброс пароля
 
-Регистрация — email и пароль 8–128 символов; для локальной демонстрации подтверждение email
-выключено, после регистрации сразу открывается приложение.
+Регистрация — email и пароль 8–128 символов. Для широкого доступа включите подтверждение
+email в Supabase; для локальной демонстрации его можно оставить выключенным. После
+подтверждения Supabase возвращает на `BASE_URL`, приложение подхватывает сессию.
 
 Сброс пароля: в режиме «Вход» нажмите «Забыли пароль?», укажите email — Supabase отправит письмо
 со ссылкой на `/reset-password`, где задаётся новый пароль.

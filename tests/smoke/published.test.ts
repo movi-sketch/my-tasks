@@ -17,6 +17,8 @@ describe('smoke: опубликованный сайт', () => {
     assert.ok(html.includes('Мои задачи'), 'в HTML нет заголовка')
     assert.ok(html.includes('id="root"'), 'в HTML нет корневого элемента')
     assert.ok(html.includes('/my-tasks/assets/'), 'ассеты не под /my-tasks/')
+    assert.ok(html.includes('Content-Security-Policy'), 'в HTML нет CSP')
+    assert.ok(html.includes('name="referrer"'), 'в HTML нет Referrer-Policy meta')
   })
 
   it('JS-бандл существует и в нём нет service_role', async () => {

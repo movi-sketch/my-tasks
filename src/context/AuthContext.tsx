@@ -150,7 +150,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const register = useCallback(async (email: string, password: string) => {
-    const { data, error: signUpError } = await client().auth.signUp({ email, password })
+    const { data, error: signUpError } = await client().auth.signUp({
+      email,
+      password,
+      options: {
+        // Если в Supabase включено подтверждение email, ссылка вернёт на приложение.
+        emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
+      },
+    })
     if (signUpError) throw new Error(mapAuthError(signUpError))
 
     // Supabase возвращает пользователя без identities, если email уже занят.
