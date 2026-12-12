@@ -206,3 +206,17 @@ describe('RLS: еженедельные заметки', () => {
     assert.equal(response.status, 400, 'check-ограничение пропустило не понедельник')
   })
 })
+
+describe('RLS: анонимный доступ', () => {
+  it('anon не читает tasks, gamification и weekly_notes', { timeout: 30000 }, async () => {
+    for (const table of ['tasks', 'gamification', 'weekly_notes']) {
+      const response = await fetch(`${env.url}/rest/v1/${table}?select=*&limit=1`, {
+        headers: { apikey: env.key },
+      })
+      assert.ok(
+        [401, 403].includes(response.status),
+        `${table}: anon получил ${response.status}, ожидался 401/403`,
+      )
+    }
+  })
+})

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { mapAuthError } from '../../src/lib/authErrors.ts'
+import { mapAuthError, SIGNUP_GENERIC_ERROR } from '../../src/lib/authErrors.ts'
 
 function error(message: string): Error {
   return new Error(message)
@@ -15,11 +15,8 @@ describe('mapAuthError', () => {
     assert.equal(mapAuthError(error('Invalid email or password')), 'Неверный email или пароль')
   })
 
-  it('email уже зарегистрирован', () => {
-    assert.equal(
-      mapAuthError(error('User already registered')),
-      'Пользователь с таким email уже зарегистрирован',
-    )
+  it('email уже зарегистрирован — нейтральный ответ', () => {
+    assert.equal(mapAuthError(error('User already registered')), SIGNUP_GENERIC_ERROR)
   })
 
   it('слишком короткий пароль', () => {

@@ -1,5 +1,5 @@
 -- «Мои задачи» — согласованная схема Supabase (ветка feature/supabase).
--- Снимок применённых миграций 0001 + 0002 + 0003. Источник истины — supabase/migrations/.
+-- Снимок применённых миграций 0001 + 0002 + 0003 + 0004. Источник истины — supabase/migrations/.
 --
 -- Для нового проекта: выполнить целиком в SQL Editor.
 -- В текущем проекте уже применено; повторный запуск безопасен, но тип tasks.id
@@ -128,13 +128,11 @@ insert into public.gamification (user_id)
 select id from auth.users
 on conflict (user_id) do nothing;
 
--- Права Data API: anon только читает (RLS вернёт 0 строк), authenticated — CRUD,
+-- Права Data API: anon не читает таблицы, authenticated — CRUD,
 -- service_role — полный доступ для миграции.
 grant usage on schema public to anon, authenticated;
 
-grant select on public.tasks to anon;
 grant select, insert, update, delete on public.tasks to authenticated;
-grant select on public.gamification to anon;
 grant select, insert, update, delete on public.gamification to authenticated;
 grant select, insert, update, delete on public.weekly_notes to authenticated;
 

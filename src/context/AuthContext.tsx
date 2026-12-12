@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { mapAuthError } from '../lib/authErrors'
+import { mapAuthError, SIGNUP_GENERIC_ERROR } from '../lib/authErrors'
 import { ApiError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import {
@@ -161,8 +161,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (signUpError) throw new Error(mapAuthError(signUpError))
 
     // Supabase возвращает пользователя без identities, если email уже занят.
+    // Ответ нейтральный, чтобы не раскрывать существование аккаунта.
     if (data.user && data.user.identities && data.user.identities.length === 0) {
-      throw new ApiError('Пользователь с таким email уже зарегистрирован', 409)
+      throw new ApiError(SIGNUP_GENERIC_ERROR, 409)
     }
     if (!data.session?.user) {
       throw new Error('Подтверждение email включено: подтвердите адрес и войдите')

@@ -1,3 +1,7 @@
+/** Нейтральный ответ, чтобы не раскрывать существование аккаунта. */
+export const SIGNUP_GENERIC_ERROR =
+  'Не удалось зарегистрироваться. Если email уже используется, войдите или восстановите пароль.'
+
 /** Переводит типовые ошибки Supabase Auth в тексты PRD §18.8. */
 export function mapAuthError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? '')
@@ -6,7 +10,7 @@ export function mapAuthError(error: unknown): string {
     return 'Неверный email или пароль'
   }
   if (/user already registered/i.test(message)) {
-    return 'Пользователь с таким email уже зарегистрирован'
+    return SIGNUP_GENERIC_ERROR
   }
   if (/password should be at least/i.test(message)) {
     return 'Пароль должен быть не короче 8 символов'

@@ -21,17 +21,17 @@
 |---|---|---|---|---|
 | F-01 | **P1** | Адреса возврата | Site URL/Redirect URLs нужно сверить вручную; wildcard недопустим | требует проверки |
 | F-02 | **P1** | GitHub | Защита `main` и environment `github-pages` не проверяема из репозитория | настроить вручную |
-| F-03 | **P1** | История Git | Старый публичный коммит `7f25157` доступен по SHA | выбрано пересоздание; не выполнено |
-| F-04 | **P2** | Вход | Подтверждение email выключено, регистрация открыта | код готов; включить в Supabase |
+| F-03 | **P1** | История Git | Старый публичный коммит `7f25157` доступен по SHA | закрыто: SHA отдаёт 404 |
+| F-04 | **P2** | Вход | Подтверждение email выключено, регистрация открыта | включено (`mailer_autoconfirm=false`) |
 | F-05 | **P2** | Заголовки | Нет CSP, Referrer-Policy и защиты от встраивания | CSP/referrer добавлены; frame — ограничение Pages |
 | F-06 | **P2** | Пароли | Политика пароля проверяется только в браузере; серверная настройка не проверена | требует проверки |
 | F-07 | **P2** | Приватность | Нет удаления аккаунта и экспорта данных | отложено пользователем |
 | F-08 | **P2** | Тестовые данные | Пароли QA-аккаунтов лежат в публичном репозитории | перенесены в env/Secrets |
 | F-09 | **P2** | Данные | Нет ограничений размера `description` и JSON заметки | заметка без лимита (решение); description не менялся |
-| F-10 | **P3** | RLS | Лишние `select`-гранты роли `anon` на tasks/gamification | не менялось |
-| F-11 | **P3** | Вход | Регистрация позволяет проверять существование email | не менялось |
+| F-10 | **P3** | RLS | Лишние `select`-гранты роли `anon` на tasks/gamification | миграция 0004 добавлена; применить в Supabase |
+| F-11 | **P3** | Вход | Регистрация позволяет проверять существование email | нейтральный ответ добавлен |
 | F-12 | **P3** | Демо | Пароли демо-режима хранятся открыто в sessionStorage | не менялось, задокументировано |
-| F-13 | **P3** | Сброс пароля | При ошибке токены остаются в адресной строке | не менялось |
+| F-13 | **P3** | Сброс пароля | При ошибке токены остаются в адресной строке | URL очищается и при ошибке |
 | F-14 | **P3** | CI | Actions закреплены тегами, а не SHA | не менялось |
 | F-15 | **P3** | Сессия | Supabase-сессия в localStorage; при XSS токен можно украсть | не менялось |
 
@@ -393,7 +393,10 @@ logout он очищается; XSS-тест (в тестовом окружен
 ## 11. Что реализовано в коде (2026-12-12)
 
 - `src/context/AuthContext.tsx`: `signUp` передаёт `emailRedirectTo` на `BASE_URL`, чтобы
-  подтверждение email возвращало в приложение.
+  подтверждение email возвращало в приложение; повторная регистрация даёт нейтральный ответ.
+- `src/pages/ResetPasswordPage.tsx`: URL очищается от токенов/кода и при ошибке.
+- `supabase/migrations/0004_revoke_anon_select.sql`: у `anon` отозваны `select` на
+  `tasks`/`gamification`; в `schema.sql` гранты убраны.
 - `tests/e2e/helpers.ts`, `tests/integration/rls.test.ts`: QA-логины/пароли читаются из
   `E2E_TEST_*` или `.env.local`, в коде значений нет.
 - `.env.example`: добавлены имена `E2E_TEST_*`, `SMOKE_TEST_*`.
@@ -405,23 +408,25 @@ logout он очищается; XSS-тест (в тестовом окружен
 
 ### Ручные шаги, которые ещё нужны
 
-1. Supabase → Authentication → Providers → Email → **Confirm email ON**.
-2. Supabase → Authentication → URL Configuration: точные Site URL/Redirect URLs.
+1. **Применить `0004_revoke_anon_select.sql`** в Supabase SQL Editor.
+2. Supabase → Authentication → URL Configuration: финально сверить Site URL/Redirect URLs.
 3. Supabase → Auth → Password policy/rate limits; проверить SMTP и доставку писем.
-4. GitHub → Branches: PR + `CI / test`, запрет force-push.
+4. GitHub → Branches: правило `main` уже настроено (PR + `CI / test`); при желании включить
+   «Do not allow bypassing».
 5. GitHub → Environments → `github-pages`: ветка `main`, при необходимости reviewers.
-6. Пересоздать репозиторий и перенести remote/Pages/Secrets, если решено окончательно.
-7. Добавить в Actions Secrets: `E2E_TEST_EMAIL_A/PASSWORD_A`, `E2E_TEST_EMAIL_B/PASSWORD_B`,
-   `SMOKE_TEST_EMAIL/PASSWORD` (плюс уже существующие `VITE_SUPABASE_*`).
+6. Секреты уже добавлены; после пересоздания репозитория их нужно перенести заново.
 
 ### Проверки после изменений
 
 - `tsc --noEmit` — 0;
 - unit — 136/136;
 - component — 28/28;
-- RLS — 4/4;
-- E2E на preview с CSP — 7/7 (smoke на preview пропускается намеренно);
-- production build с CSP — 0.
+- RLS — 5/5 после применения `0004` (4 текущих + anon);
+- E2E по опубликованному сайту — 8 passed, 3 smoke skipped без `SMOKE_TEST_*`;
+- smoke опубликованного сайта — 5/5;
+- E2E на preview с CSP — 7/7;
+- production build с CSP — 0;
+- CI run `a7f86fc`: success, smoke job success.
 
 ### Остаточные риски
 
@@ -429,7 +434,8 @@ logout он очищается; XSS-тест (в тестовом окружен
   остаётся до прокси/другого хостинга.
 - Account deletion/export отложены.
 - Note size не ограничивается по решению пользователя; `description` тоже не менялся.
-- F-10…F-15 (anon-гранты, enumeration, demo, токены в URL, pinning actions, localStorage)
-  остаются плановыми.
-- Старый коммит и настройки GitHub/Supabase требуют действий вне репозитория.
+- F-12, F-14, F-15 (demo, pinning actions, localStorage) остаются плановыми.
+- Password policy/rate limits/SMTP — настройки Supabase, не проверены из репозитория.
+- Старый коммит `7f25157` сейчас 404; настройки GitHub/Supabase требуют финальной ручной
+  сверки.
 

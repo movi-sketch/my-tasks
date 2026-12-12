@@ -1570,7 +1570,7 @@ interface Gamification {
 ## 25. Тесты (2026-12-11)
 
 Статус: **реализованы unit, компонентные, smoke, RLS, E2E и Playwright-smoke проверки** — всего
-184 проверки (136 unit + 28 компонентных + 5 HTTP-smoke + 4 RLS + 7 E2E + 4 Playwright-smoke).
+185 проверок (136 unit + 28 компонентных + 5 HTTP-smoke + 5 RLS + 7 E2E + 4 Playwright-smoke).
 Тесты не отменяют ручной сценарий и проверку сайта.
 
 - Unit — встроенный `node:test` (Node 24): `scripts/run-unit-tests.mjs` сначала проверяет типы
@@ -1598,9 +1598,9 @@ interface Gamification {
 - Smoke опубликованного сайта (5 проверок): главная 200 и HTML приложения, JS-бандл с URL
   Supabase и без `service_role`, `404.html` отдаёт SPA для `/reset-password`, `/task/:id` и
   `/notes`, в HTML есть CSP и Referrer-Policy meta.
-- RLS-интеграция (4 проверки на реальном Supabase): B не видит, не меняет и не удаляет задачу A;
+- RLS-интеграция (5 проверок на реальном Supabase): B не видит, не меняет и не удаляет задачу A;
   вставка с чужим `user_id` отклоняется (403); B не видит и не меняет заметку A; `week_start`
-  обязан быть понедельником.
+  обязан быть понедельником; `anon` не читает `tasks`, `gamification`, `weekly_notes`.
 - E2E Playwright (7 проверок на Chromium, живой сайт): изоляция A/B и F5; удаление с отменой;
   прямые ссылки на неизвестную задачу и `/reset-password`; демо-режим (вход, задача, F5, выход);
   мобильная ширина 375px; заметки — навигация, форматирование, F5 и переход к прошлой неделе.

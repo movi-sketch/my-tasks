@@ -12,47 +12,57 @@ const FIELD_LABEL = 'text-[11px] font-medium uppercase tracking-[0.08em] text-te
 const FIELD_INPUT = 'h-10 rounded-[6px] border border-transparent bg-surface-muted px-3 text-[15px] text-foreground'
 const ACTION = 'h-10 rounded-[6px] px-3.5 text-[14px]'
 
+function clearResetUrl(): void {
+  window.history.replaceState({}, '', `${import.meta.env.BASE_URL}reset-password`)
+}
+
 async function processResetLink(): Promise<void> {
-  if (!supabase) throw new Error('Supabase не настроен: заполните .env.local')
+  try {
+    if (!supabase) throw new Error('Supabase не настроен: заполните .env.local')
 
-  const url = new URL(window.location.href)
-  const hash = new URLSearchParams(url.hash.replace(/^#/, ''))
-  const errorDescription =
-    url.searchParams.get('error_description') || hash.get('error_description')
-  if (errorDescription) {
-    throw new Error(decodeURIComponent(errorDescription.replace(/\+/g, ' ')))
-  }
+    const url = new URL(window.location.href)
+    const hash = new URLSearchParams(url.hash.replace(/^#/, ''))
+    const errorDescription =
+      url.searchParams.get('error_description') || hash.get('error_description')
+    if (errorDescription) {
+      throw new Error(decodeURIComponent(errorDescription.replace(/\+/g, ' ')))
+    }
 
-  const tokenHash = url.searchParams.get('token_hash')
-  const type = url.searchParams.get('type') || hash.get('type')
-  const code = url.searchParams.get('code')
-  const accessToken = hash.get('access_token')
-  const refreshToken = hash.get('refresh_token')
+    const tokenHash = url.searchParams.get('token_hash')
+    const type = url.searchParams.get('type') || hash.get('type')
+    const code = url.searchParams.get('code')
+    const accessToken = hash.get('access_token')
+    const refreshToken = hash.get('refresh_token')
 
-  // Supabase может вернуть recovery-токены в hash (#access_token=…). auth-js
-  // обычно разбирает их сам, но при отключённом detectSessionInUrl (например,
-  // после редиректа с корня) делаем это явно, чтобы страница не оставалась пустой.
-  if (accessToken && refreshToken && (type === 'recovery' || !type)) {
-    const { error } = await supabase.auth.setSession({
-      access_token: accessToken,
-      refresh_token: refreshToken,
-    })
-    if (error) throw error
-    window.history.replaceState({}, '', `${import.meta.env.BASE_URL}reset-password`)
-    return
-  }
+    // Supabase может вернуть recovery-токены в hash (#access_token=…). auth-js
+    // обычно разбирает их сам, но при отключённом detectSessionInUrl (например,
+    // после редиректа с корня) делаем это явно, чтобы страница не оставалась пустой.
+    if (accessToken && refreshToken && (type === 'recovery' || !type)) {
+      const { error } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      })
+      if (error) throw error
+      clearResetUrl()
+      return
+    }
 
-  if (tokenHash && type === 'recovery') {
-    const { error } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash })
-    if (error) throw error
-    window.history.replaceState({}, '', `${import.meta.env.BASE_URL}reset-password`)
-    return
-  }
+    if (tokenHash && type === 'recovery') {
+      const { error } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash })
+      if (error) throw error
+      clearResetUrl()
+      return
+    }
 
-  if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (error) throw error
-    window.history.replaceState({}, '', `${import.meta.env.BASE_URL}reset-password`)
+    if (code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(code)
+      if (error) throw error
+      clearResetUrl()
+    }
+  } catch (cause) {
+    // Не оставляем токен/код в истории браузера даже при ошибке.
+    clearResetUrl()
+    throw cause
   }
 }
 

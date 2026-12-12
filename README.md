@@ -16,7 +16,7 @@ $node = "$deps\node\bin\node.exe"
 ```
 
 Или проще: `.\dev.ps1` (сам подставит путь к node). Для ветки Supabase сначала заполните
-`.env.local` и примените миграции `0001`, `0002` и `0003` — см. раздел ниже. При первом запуске
+`.env.local` и примените миграции `0001`–`0004` — см. раздел ниже. При первом запуске
 откроется регистрация; после неё появятся 6 демо-задач.
 
 ## Заметки за неделю
@@ -67,9 +67,10 @@ Unit-тесты на чистые функции и data-layer: `& $node "$PWD\s
 - `& $node "$PWD\scripts\run-tests.mjs" tests/smoke` — 5 проверок опубликованного сайта:
   200 на главной, ассеты под `/my-tasks/`, `404.html` для `/reset-password`, `/task/:id` и
   `/notes`, в бандле нет `service_role`, но есть URL Supabase;
-- `& $node "$PWD\scripts\run-tests.mjs" tests/integration` — 4 RLS-проверки на реальном
+- `& $node "$PWD\scripts\run-tests.mjs" tests/integration` — 5 RLS-проверок на реальном
   Supabase: B не видит/не меняет/не удаляет задачу A, нельзя вставить задачу с чужим `user_id`,
-  B не видит/не меняет заметку A, `week_start` обязан быть понедельником.
+  B не видит/не меняет заметку A, `week_start` обязан быть понедельником, `anon` не читает
+  таблицы.
   Нужны `.env.local` и `E2E_TEST_EMAIL_A/PASSWORD_A`, `E2E_TEST_EMAIL_B/PASSWORD_B`;
 - `& $node "$PWD\node_modules\@playwright\test\cli.js" test` — 7 E2E-сценариев на Chromium:
   изоляция A/B и F5, удаление с отменой, прямые ссылки, демо-режим, мобильная ширина,
@@ -128,7 +129,8 @@ Run workflow.
    `https://<ref>.supabase.co`, без `/rest/v1/` и `/auth/v1/`; приложение нормализует
    случайно добавленный путь. Старый `VITE_SUPABASE_ANON_KEY` тоже поддерживается.
 2. Примените по порядку `supabase/migrations/0001_init.sql`,
-   `0002_text_ids_and_onboarding.sql` и `0003_weekly_notes.sql` в SQL Editor.
+   `0002_text_ids_and_onboarding.sql`, `0003_weekly_notes.sql` и
+   `0004_revoke_anon_select.sql` в SQL Editor.
    Сводный снимок схемы — `supabase/schema.sql`; для dbdiagram.io — `supabase/schema.dbml`.
 3. Для широкого доступа включите **Authentication → Providers → Email → Confirm email**;
    приложение возвращает подтверждение на `BASE_URL`. Для локальной демонстрации можно
